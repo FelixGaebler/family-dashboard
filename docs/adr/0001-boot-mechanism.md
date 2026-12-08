@@ -1,4 +1,6 @@
-# ADR 0001 – Bootmechanismus: UEFI + Golden Keys + Yahallo + Windows RT Boot Shim
+# ADR 0001 – Bootmechanismus
+
+> 2026-12-09: Gerät ist ein Surface 2 (nicht RT). Weg identisch (Golden Keys + Yahallo, UEFI v4.22.500 unterstützt; Shim kennt Surface 2).: UEFI + Golden Keys + Yahallo + Windows RT Boot Shim
 
 Status: akzeptiert (2026-12-08), noch nicht auf Hardware validiert
 

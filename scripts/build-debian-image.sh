@@ -15,19 +15,20 @@ if [ -n "${WIFI_ENV:-}" ]; then cp "$WIFI_ENV" build/.wifi.env; else rm -f build
 # docker needs --privileged only for mmdebstrap's chroot mounts inside the Docker Desktop VM
 docker run --rm --privileged --platform linux/arm/v7 -v "$PWD":/w -w /w debian:trixie-slim bash -euo pipefail -c '
 export DEBIAN_FRONTEND=noninteractive
-apt-get update -qq && apt-get install -y -qq mmdebstrap e2fsprogs dosfstools mtools fdisk unzip uuid-runtime openssl >/dev/null
+apt-get update -qq && apt-get install -y -qq mmdebstrap e2fsprogs dosfstools mtools fdisk unzip uuid-runtime openssl cpio >/dev/null
 
 if [ ! -f build/rootfs.tar ]; then
   PKGS="systemd-sysv,udev,dbus,systemd-resolved,systemd-timesyncd,systemd-repart,systemd-zram-generator,
 network-manager,wpasupplicant,wireless-regdb,iw,openssh-server,avahi-daemon,libnss-mdns,
 ca-certificates,sudo,curl,iproute2,iputils-ping,procps,less,nano,unattended-upgrades,
-alsa-utils,evtest,usbutils,stress-ng,cage,chromium,fonts-dejavu-core"
+alsa-utils,evtest,usbutils,stress-ng,cage,chromium,fonts-dejavu-core,
+firmware-libertas,firmware-misc-nonfree,cpio"
   mmdebstrap --arch=armhf --variant=minbase --include="$(echo $PKGS | tr -d " \n")" \
-    --components=main --skip=cleanup/apt/lists \
+    --components=main,non-free-firmware --skip=cleanup/apt/lists \
     trixie /tmp/rootfs.tar \
-    "deb http://deb.debian.org/debian trixie main" \
-    "deb http://deb.debian.org/debian trixie-updates main" \
-    "deb http://security.debian.org/debian-security trixie-security main"
+    "deb http://deb.debian.org/debian trixie main non-free-firmware" \
+    "deb http://deb.debian.org/debian trixie-updates main non-free-firmware" \
+    "deb http://security.debian.org/debian-security trixie-security main non-free-firmware"
   # build inside the container FS: the macOS bind mount is case-insensitive (PAM.7 vs pam.7 breaks dpkg)
   cp /tmp/rootfs.tar build/rootfs.tar.part && mv build/rootfs.tar.part build/rootfs.tar
 fi
@@ -88,7 +89,13 @@ chroot $R apt-get clean
 
 # --- boot partition (FAT32) ---
 rm -rf /tmp/boot && mkdir /tmp/boot && unzip -q downloads/latest-surface-bootpkg.zip -d /tmp/boot
-echo "root=PARTUUID=$ROOT_UUID rootwait rw console=tty0 cpuidle.off=1 cfg80211.ieee80211_regdom=DE" > /tmp/boot/cmdline.txt
+# Firmware-only initrd (no /init): built-in drivers find firmware here before the root fs is mounted.
+# Needed on Surface 2: Wi-Fi 88W8897 and USB (XUSB) firmware are not embedded in the kernel, and root lives on USB.
+rm -rf /tmp/fw && mkdir -p /tmp/fw/lib/firmware/mrvl /tmp/fw/lib/firmware/nvidia/tegra124
+cp $R/usr/lib/firmware/mrvl/sd8897_uapsta.bin /tmp/fw/lib/firmware/mrvl/
+cp $R/usr/lib/firmware/nvidia/tegra124/xusb.bin /tmp/fw/lib/firmware/nvidia/tegra124/
+(cd /tmp/fw && find . | cpio -o -H newc --quiet) > /tmp/boot/initrd
+echo "initrd=\\initrd root=PARTUUID=$ROOT_UUID rootwait rw console=tty0 cpuidle.off=1 cfg80211.ieee80211_regdom=DE" > /tmp/boot/cmdline.txt
 
 # --- assemble GPT image: 1 MiB gap, 256 MiB ESP, root ---
 ROOT_MB=$(( $(du -sm $R | cut -f1) * 13 / 10 + 512 ))
@@ -104,7 +111,7 @@ truncate -s ${ROOT_MB}M /tmp/root.img && mkfs.ext4 -q -L daydock-root -d $R /tmp
 dd if=/tmp/esp.img  of=$IMG bs=1M seek=1   conv=notrunc status=none
 dd if=/tmp/root.img of=$IMG bs=1M seek=257 conv=notrunc status=none
 sfdisk -l $IMG
-mdir -i $IMG@@1M ::/ | grep -E "zImage|cmdline|efi|dtb"
+mdir -i $IMG@@1M ::/ | grep -E "zImage|cmdline|efi|dtb|initrd"; mtype -i $IMG@@1M ::/cmdline.txt
 '
 rm -f build/authorized_keys
 shasum -a 256 build/daydock-debian13-armhf.img

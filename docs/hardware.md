@@ -1,23 +1,25 @@
-# Hardware – Microsoft Surface RT (Modell 1572)
+# Hardware – Microsoft Surface 2 (Modell 1572)
 
-Tegra 3 (4× Cortex-A9, ARMv7 + NEON), 2 GB RAM, 10,6″ 1366×768, Atmel mXT1386E Touch, Marvell 88W8797 WLAN (SDIO),
-Wolfson WM8962 Audio, TI TPS659110 PMIC, NCT1008 Temperatursensor, eMMC, microSD, USB-A 2.0.
+> **Korrektur 2026-12-09:** Die Projektvorgabe nannte „Surface RT, Modell 1572, Tegra 3“. Das Jailbreak-Menü zeigt
+> eindeutig **Surface 2, UEFI v4.22.500**; Modell 1572 *ist* die Surface-2-Nummer (Surface RT = 1516).
 
-## Linux-Unterstützung laut Open-RT-Doku (Stand Recherche 2026-12-08)
-| Funktion | UEFI-Boot | Anmerkung |
-|---|---|---|
-| Display, Backlight | ja | |
-| Touch | ja | |
-| WLAN | ja | Firmware im Kernel 7.0.1 eingebettet |
-| Audio | nur Ausgabe | Lautsprecher, Kopfhörer, HDMI |
-| Akku/Laden | ja | `BATTERY_CHARGER_SURFACE_RT` |
-| USB, microSD, eMMC | ja | |
-| CPU-Frequenz | eingeschränkt | ohne L2-Cache/cpuidle unter EFI |
-| 3D-GPU | nein | Software-Rendering |
-| Bluetooth, Kamera | nein | |
+Tegra 4 T114 (4× Cortex-A15 @ 1,71 GHz, ARMv7 + NEON), 2 GB DDR3, 10,6″ **1920×1080** DSI-Panel (Samsung LTL106HL02),
+Touch per HID-over-I2C, WLAN **Marvell 88W8897** (SDIO), Audio WM8962, PMIC TI Palmas (TPS65913), Lader TPS65090,
+USB 3.0 (Tegra XUSB), microSD, eMMC 32/64 GB.
 
-## Gerätezustand
-Noch nicht erfasst. Siehe docs/installation.md Schritt 1.
+## Linux-Unterstützung (Kernel 7.0.1 aus latest-surface-bootpkg.zip, Build 2026-11-10)
+Devicetrees `tegra114-microsoft-surface-2-0b.dtb` / `-13.dtb` (zwei Board-Revisionen; der Boot-Shim wählt anhand der board_id).
+Im Kernel fest eingebaut: `ARCH_TEGRA_114_SOC`, `USB_XHCI_TEGRA`, `PHY_TEGRA_XUSB`, `I2C_HID_OF`, `MFD/REGULATOR/RTC_PALMAS`,
+`CHARGER_TPS65090`, `BATTERY_SBS`, `DRM_TEGRA`, `DRM_PANEL_SAMSUNG_LTL106HL02`, `SND_SOC_TEGRA_WM8962`, `ARM_TEGRA124_CPUFREQ`, `TEGRA_SOCTHERM`.
+**Nicht eingebettete Firmware** (zur Laufzeit geladen): `mrvl/sd8897_uapsta.bin` (WLAN), ggf. `nvidia/tegra124/xusb.bin` (USB).
+→ Image bringt `firmware-libertas`, `firmware-misc-nonfree` und eine Firmware-initrd mit.
 
-## Abnahmetest (Phase 1, 4.5)
+Offene Punkte laut alter Open-RT-TODO-Liste (Stand unklar): USB, SD-Karte, Ladegerät, Audio-Eingang. Muss der Abnahmetest zeigen.
+Keine 3D-GPU-Beschleunigung → Software-Rendering; 1080p kostet ~2× so viel wie 1366×768 → Chromium mit Skalierung 1,5.
+
+## Gerätezustand (2026-12-09)
+- Windows RT 8.1 per interner Recovery zurückgesetzt (Originaleinstellungen), lokales Konto, ohne WLAN.
+- Jailbreak-Menü: Golden Keys aus, Yahallo aus, Test Mode aus, BitLocker unbekannt, Windows Update an (→ wird abgeschaltet).
+
+## Abnahmetest
 Noch nicht durchgeführt.

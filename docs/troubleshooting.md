@@ -9,6 +9,12 @@
 - **Rootfs direkt auf dem Docker-Bind-Mount bauen** (`mmdebstrap … build/…`): APFS ist case-insensitive → dpkg scheitert
   (`PAM.7.gz.dpkg-new: Too many levels of symbolic links`). Rootfs immer im Container-FS (`/tmp`) bauen, nur Tar/Image nach `build/`.
 
+- **BMR-Recovery-Stick (SurfaceRT_BMR_20.8.17.0) am 2026-12-08**: bootet bis „Choose language“, dort reagieren
+  weder Touch noch USB-Tastatur (beides funktioniert unter Windows). Ursache unbekannt. Ausweichweg, der funktionierte:
+  Anmeldebildschirm → USB-Tastatur → Shift halten + Power → Neu starten → internes WinRE (Touch geht) →
+  Problembehandlung → „Originaleinstellungen wiederherstellen“ (= Reset your PC). Achtung: laut Doku entfernt der
+  Reset über die interne Recovery-Partition die „Jailbreak Killing“-Updates NICHT → im Jailbreak-Menü prüfen.
+
 ## Bekannte Stolpersteine
 - **„FAT32 isn't FAT32“**: Surface-UEFI bootet nur MBR-Partitionstyp `0x0C` (W95 FAT32 LBA). Unsere Skripte setzen das explizit.
 - **Jailbreak Killing Updates** (Windows-Updates nach Okt. 2016) blockieren Golden Keys → BMR-Neuinstallation.
