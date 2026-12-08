@@ -1,6 +1,8 @@
 # Pinned third-party artifacts. Upstream publishes NO checksums; these were recorded on
 # first download (2026-12-08, TOFU). Yahallo.efi/YahalloUndo.efi inside the jailbreak zip
 # additionally match the hashes documented on windows-rt-devices.gitbook.io.
+# SurfaceRT_BMR also matches archive.org SHA1 a7abacd2af81b447c42cb44c04ae9a616d4f91e2 / MD5 adcb999c6eb0ca610c363497e4cd637c.
 # Format: sha256  filename  url
 b2c4eca98709a8a454b68b128abb1fca7a5f37866c3edb3814a61b46dff79d7e  Tegra_Jailbreak_USB.zip  https://1434104664-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/spaces%2Fg0WEvpZgMwlYVwyBqPep%2Fuploads%2FcFVuLJNCtdG2fiFlrfyO%2FTegra_Jailbreak_USB.zip?alt=media&token=1c9ef1a2-574e-4a79-ac56-3c751298d0ae
 a826775a05537355070944e0654423e716d033fc063c0bda7b469a8e649884bf  latest-surface-bootpkg.zip  https://files.open-rt.party/Linux/Other/latest-surface-bootpkg.zip
+d5621b7a4b75bc87089cdb2c7bd92f3f0f2e1403aad8b902d9b99593c532d056  SurfaceRT_BMR_20.8.17.0.zip  https://archive.org/download/surface-rt-8.1/SurfaceRT_BMR_20.8.17.0.zip
