@@ -2,3 +2,13 @@ downloads/
 build/
 backup/
 .DS_Store
+dist/
+server/data/
+server/web/*
+!server/web/.gitkeep
+web/node_modules/
+web/.next/
+web/out/
+web/next-env.d.ts
+web/*.tsbuildinfo
+.env*
