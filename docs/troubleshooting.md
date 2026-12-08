@@ -6,6 +6,9 @@
 - **APX/Fusée-Gelée-Boot**: braucht bei jedem Start USB-A-zu-A-Kabel + PC, kein WLAN.
 - **Distribution-Kernel (Debian `linux-image-armmp`)**: Surface-RT-DTS nicht im Mainline-Kernel.
 
+- **Rootfs direkt auf dem Docker-Bind-Mount bauen** (`mmdebstrap … build/…`): APFS ist case-insensitive → dpkg scheitert
+  (`PAM.7.gz.dpkg-new: Too many levels of symbolic links`). Rootfs immer im Container-FS (`/tmp`) bauen, nur Tar/Image nach `build/`.
+
 ## Bekannte Stolpersteine
 - **„FAT32 isn't FAT32“**: Surface-UEFI bootet nur MBR-Partitionstyp `0x0C` (W95 FAT32 LBA). Unsere Skripte setzen das explizit.
 - **Jailbreak Killing Updates** (Windows-Updates nach Okt. 2016) blockieren Golden Keys → BMR-Neuinstallation.
