@@ -42,6 +42,10 @@ ssh -i ~/.ssh/SSH-Key daydock@daydock.local journalctl -u daydock-app -f   # Log
 Das Surface muss eingeschaltet und im WLAN sein. Messungen (CPU/RAM/Temperatur mit laufender App) bitte bei der
 Phase-1-Session anfragen oder `scripts/remote-root.sh` mit einem eigenen Messskript nutzen.
 
+## 4b. Releases (ADR 0004)
+`scripts/release.sh X.Y` → signiertes GitHub-Release → Gerät installiert nachts, Rollback bei rotem `/healthz`.
+`/healthz` muss `ok` liefern, sobald die App bedienbereit ist; `/api/version` zeigt die Version.
+
 ## 5. Zuständigkeiten
 - **Phase-1-Session**: OS-Image, `rootfs-overlay/`, `scripts/build-debian-image.sh`, Kiosk, Thermik, Provisioning, eMMC-Installation.
 - **Software-Session**: `web/`, `server/`, `scripts/build-app.sh`, ADRs zur App. Änderungen an `rootfs-overlay/` bitte absprechen.

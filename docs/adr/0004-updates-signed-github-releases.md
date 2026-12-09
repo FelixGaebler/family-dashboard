@@ -1,6 +1,6 @@
 # ADR 0004 – Updates: signierte GitHub-Releases, nächtlicher Pull mit Rollback
 
-Status: akzeptiert (2026-12-09), Updater auf dem Gerät getestet (`scripts/test-updater.sh`, 5/5), GitHub-Seite noch nicht live
+Status: akzeptiert und live (2026-12-09): Repo `FelixGaebler/family-dashboard`, Release v1.0 per Timer-Dienst auf dem Surface installiert; Updater-Test 5/5
 
 ## Kontext
 Vorgabe: Updates aus einem öffentlichen Git ziehen, wie bei `etsy/bushalte` (ESP32: Tag → GitHub Actions → Release mit

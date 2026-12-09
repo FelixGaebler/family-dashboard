@@ -5,11 +5,11 @@
    - [x] Jailbreak-USB-Image
    - [x] Gerätezustand erfassen (Surface 2, UEFI v4.22.500)
    - [x] Secure Boot deaktivieren (Golden Keys + Yahallo, 2026-12-09)
-   - [ ] Debian-13-Image bauen, vom USB booten
-   - [ ] Abnahmetest
-   - [ ] Appliance-Modus + Provisioning-Skript
+   - [x] Debian-13-Image bauen, vom USB booten
+   - [x] Abnahmetest (docs/hardware.md)
+   - [~] Appliance-Modus: Kiosk, Thermik, Watchdog, signierte Updates (ADR 0004) erledigt; Display-Nachtmodus offen
    - [ ] Evaluierung PayloadLoader→U-Boot (Performance)
-   - [ ] eMMC-Installation (nach Freigabe)
+   - [x] eMMC-Installation (2026-12-09, Windows entfernt)
 2. Phase 2 – Dashboard Core
 3. Phase 3 – Onboarding (QR-Pairing)
 4. Phase 4 – MVP-Integrationen
