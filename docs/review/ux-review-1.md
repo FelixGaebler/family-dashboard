@@ -75,3 +75,28 @@ Schweregrad: 4 Katastrophe · 3 schwer · 2 mittel · 1 kosmetisch.
 2. Display: „Stand … / keine Verbindung“, Kontrast tagsüber, größere Schrift, leere Termine-Spalte ausblenden (3, 8, 9).
 3. Display: Nacht-Dimmung über Backlight, QR-Dauer klären (6, 4).
 4. Handy: einheitliches Sofort-Speichern mit Rückmeldung am Element, Kalender mit Status (7, 10), Einträge bearbeiten.
+
+## Umsetzung (2026-12-09, Screenshots aus Container: `scripts/screenshots.sh`)
+| Befund | Status |
+|---|---|
+| Handy: Hinzufügen ohne Rückmeldung/Textverlust | ✅ Text bleibt bei Fehler, Meldung „Nicht gespeichert – ist das Handy im WLAN zu Hause?“ |
+| Handy: außer Haus leere Listen | ✅ eigene Seite „DayDock nicht erreichbar“ mit „Erneut versuchen“ |
+| Display: veraltete Daten | ✅ „Stand hh:mm · keine Internetverbindung“ ab 30 min Datenalter (`X-Data-Age`) |
+| Display: QR 5 s | ✅ bis gekoppelt, max. 60 s, Antippen schließt |
+| Handy: Löschen ohne Rückgängig | ✅ 6 s „Rückgängig“ (auch „Erledigte entfernen“) |
+| Display: Helligkeit nachts | ✅ Backlight im Dunkel-Modus 20 % (Server, `BACKLIGHT_DIR`) |
+| Handy: Speichern uneinheitlich | ✅ alles sofort, „✓ gespeichert“ am jeweiligen Bereich |
+| Display: Kontrast tagsüber | ✅ gedämpft 5,5:1, Sonne 3,7:1 (eigenes Token `--sun`) |
+| Display: Fläche/Schrift | ✅ Listen/Termine größer (~36 px), Kästchen 60 px |
+| Handy: Kalender technisch | ✅ Status pro Kalender („✓ 12 Termine“ / „✗ nicht erreichbar“), deutsche Fehler |
+| Display: Erledigtes bleibt stehen | ✅ wird nachts um 3 Uhr entfernt |
+| Display: leere Termine-Spalte | ✅ ohne Kalender ausgeblendet |
+| Display: Sprechblase überdeckt Listen | ✅ Blase neben Spatz/Deko statt darüber |
+| Display: Wetter ohne Tageswert | ✅ „Regen · bis 9°“ |
+| Handy: Einträge bearbeiten | ✅ Text antippen |
+| Handy: Handys entkoppeln, Werksreset | ✅ Einstellungen (Reset mit Bestätigungswort) |
+| Handy: „Verbunden!“-Moment | ✅ |
+| Handy: Version „dev“, Update-Knopf | ✅ „Jetzt aktualisieren“ + letztes Ergebnis; Version mit v1.1 |
+| „To-dos“ Anglizismus | offen – mit dem Vater testen |
+| Fotos/Nachrichten ans Display | offen – neue Funktionen, nicht Teil des Reviews |
+| Display-Kaltstart schwarz (~11 s) | offen – Browserstart, nicht in der Seite lösbar |

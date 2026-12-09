@@ -42,35 +42,49 @@ func parseEvents(r io.Reader, from, to time.Time, loc *time.Location) ([]Calenda
 	return out, nil
 }
 
-func fetchCalendars(client *http.Client, urls []string, loc *time.Location) ([]CalendarEvent, error) {
+// CalStatus is shown per calendar in the phone settings (German message for the user, never the URL).
+type CalStatus struct {
+	OK     bool   `json:"ok"`
+	Events int    `json:"events"`
+	Error  string `json:"error,omitempty"`
+}
+
+func fetchCalendars(client *http.Client, urls []string, loc *time.Location) ([]CalendarEvent, []CalStatus, error) {
 	now := time.Now().In(loc)
 	from := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, loc)
 	to := from.AddDate(0, 0, 7)
 	var all []CalendarEvent
+	status := make([]CalStatus, len(urls))
 	var lastErr error
-	for _, u := range urls {
-		events, err := func() ([]CalendarEvent, error) {
+	for i, u := range urls {
+		events, msg, err := func() ([]CalendarEvent, string, error) {
 			res, err := client.Get(u)
 			if err != nil {
-				return nil, err
+				return nil, "Kalender nicht erreichbar", err
 			}
 			defer res.Body.Close()
 			if res.StatusCode != http.StatusOK {
-				return nil, fmt.Errorf("status %d", res.StatusCode)
+				return nil, fmt.Sprintf("Kalender-Server meldet Fehler %d (Link noch gültig?)", res.StatusCode), fmt.Errorf("status %d", res.StatusCode)
 			}
-			return parseEvents(io.LimitReader(res.Body, 20<<20), from, to, loc)
+			ev, err := parseEvents(io.LimitReader(res.Body, 20<<20), from, to, loc)
+			if err != nil {
+				return nil, "Kein gültiger Kalender (ICS-Link?)", err
+			}
+			return ev, "", nil
 		}()
 		if err != nil {
 			// Log without the URL: iCal URLs usually contain a secret token.
-			slog.Error("calendar fetch failed", "index", len(all), "err", err)
+			slog.Error("calendar fetch failed", "index", i, "err", err)
+			status[i] = CalStatus{Error: msg}
 			lastErr = err
 			continue
 		}
+		status[i] = CalStatus{OK: true, Events: len(events)}
 		all = append(all, events...)
 	}
 	sort.Slice(all, func(i, j int) bool { return all[i].Start.Before(all[j].Start) })
 	if len(all) == 0 && lastErr != nil {
-		return nil, lastErr
+		return nil, status, lastErr
 	}
-	return all, nil
+	return all, status, nil
 }

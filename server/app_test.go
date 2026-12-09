@@ -58,7 +58,7 @@ func testApp(t *testing.T) *app {
 		t.Fatal(err)
 	}
 	noop := func() (any, error) { return []int{}, nil }
-	return &app{db: db, settings: st, loc: time.UTC, hub: &hub{subs: map[chan string]bool{}}, pair: &pairing{},
+	return &app{db: db, settings: st, loc: time.UTC, hub: &hub{subs: map[chan string]bool{}}, pair: &pairing{}, dataDir: t.TempDir(),
 		weather: &cached{ttl: time.Hour, load: noop}, calendar: &cached{ttl: time.Hour, load: noop}}
 }
 

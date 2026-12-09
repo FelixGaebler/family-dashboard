@@ -10,7 +10,8 @@ type Network = { ssid: string; signal: number; secured: boolean; active: boolean
 type Status = { connectivity: string; ssid: string; networks: Network[] };
 type Result = "ok" | "wrong_password" | "not_found" | "failed";
 
-const online = (s: Status | null) => s?.connectivity === "full";
+// only a definite "no/limited internet" counts as offline; "unknown" (status not readable) must not raise false alarms
+const online = (s: Status | null) => !s || !["none", "limited", "portal"].includes(s.connectivity);
 const POLL_MS = 120_000;
 const SNOOZE_MS = 600_000; // closed by hand while offline: don't pop up again for 10 min
 

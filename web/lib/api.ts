@@ -4,6 +4,16 @@ export type ListName = "shopping" | "todos";
 export type Item = { id: string; text: string; done: boolean };
 export type Lists = Record<ListName, Item[]>;
 
+/** Like get(), plus the server-side data age in seconds (X-Data-Age; stale cache when the internet is down). */
+export async function getWithAge<T>(path: string): Promise<{ data: T; age: number } | null> {
+  try {
+    const res = await fetch(path);
+    return res.ok ? { data: await res.json(), age: Number(res.headers.get("X-Data-Age") ?? 0) } : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function get<T>(path: string): Promise<T | null> {
   try {
     const res = await fetch(path);

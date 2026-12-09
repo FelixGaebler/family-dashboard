@@ -18,9 +18,10 @@
   --secondary: #DDE2D6;
   --secondary-foreground: #1F3A33;
   --muted: #DDE2D6;
-  --muted-foreground: #5E716A;
-  --accent: #C99A2E;
+  --muted-foreground: #4F615A;
+  --accent: #DDE2D6;
   --accent-foreground: #1F3A33;
+  --sun: #9A7212;
   --destructive: #A3432F;
   --border: #CBD2C4;
   --input: #BFC8B8;
@@ -47,6 +48,7 @@
   --font-sans: "Atkinson Hyperlegible Next", system-ui, sans-serif;
   --font-heading: "Fraunces Variable", Georgia, serif;
   --color-shelf: var(--shelf);
+  --color-sun: var(--sun);
   --color-shelf-edge: var(--shelf-edge);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -103,8 +105,9 @@
   --secondary-foreground: #ECE3CF;
   --muted: #24352F;
   --muted-foreground: #9AA79F;
-  --accent: #E0B04A;
-  --accent-foreground: #15211D;
+  --accent: #24352F;
+  --accent-foreground: #ECE3CF;
+  --sun: #E0B04A;
   --destructive: #D9775F;
   --border: #2E423B;
   --input: #3A5048;
@@ -150,15 +153,15 @@
 /* Fraunces at its softest: round, friendly numerals and headings instead of a sharp display serif */
 .font-heading { font-variation-settings: "SOFT" 100, "WONK" 0; }
 
-/* speech bubble tail pointing down-left to the sparrow below */
+/* speech bubble tail pointing left to the sparrow */
 .bubble::after {
   content: "";
   position: absolute;
-  left: 28px;
-  bottom: -16px;
-  border-width: 16px 18px 0 0;
+  left: -16px;
+  bottom: 22px;
+  border-width: 11px 16px 11px 0;
   border-style: solid;
-  border-color: var(--card) transparent transparent transparent;
+  border-color: transparent var(--card) transparent transparent;
 }
 
 /* Decoration motion: few discrete steps (~4 repaints/s) on small areas only; !important beats the global "none" above. */

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"database/sql"
 	"embed"
 	"encoding/json"
@@ -15,6 +16,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -59,14 +61,19 @@ func main() {
 	if err != nil {
 		fatal("settings", err)
 	}
-	a := &app{db: db, settings: settings, loc: loc, hub: &hub{subs: map[chan string]bool{}}, pair: &pairing{}}
+	a := &app{db: db, settings: settings, loc: loc, hub: &hub{subs: map[chan string]bool{}}, pair: &pairing{}, dataDir: *dataDir}
 	a.weather = &cached{ttl: 15 * time.Minute, load: func() (any, error) {
 		return fetchWeather(client, os.Getenv("WEATHER_LAT"), os.Getenv("WEATHER_LON"))
 	}}
 	a.calendar = &cached{ttl: 5 * time.Minute, load: func() (any, error) {
-		return fetchCalendars(client, a.settings.get().CalendarURLs, loc)
+		events, st, err := fetchCalendars(client, a.settings.get().CalendarURLs, loc)
+		a.calMu.Lock()
+		a.calStatus = st
+		a.calMu.Unlock()
+		return events, err
 	}}
 	mux := a.routes()
+	go a.housekeeping(context.Background(), env("BACKLIGHT_DIR", "/sys/class/backlight/backlight"))
 
 	if *devProxy != "" {
 		target, err := url.Parse(*devProxy)
@@ -92,6 +99,10 @@ type app struct {
 	hub               *hub
 	pair              *pairing
 	weather, calendar *cached
+
+	calMu     sync.Mutex
+	calStatus []CalStatus
+	dataDir   string
 
 	// preview: a date the display pretends it is (seasonal decoration test from /test/ on the phone), in memory only
 	previewMu    sync.Mutex
@@ -151,8 +162,8 @@ func (a *app) routes() *http.ServeMux {
 
 	// Display theme: public, without calendar URLs (those contain secret tokens).
 	mux.HandleFunc("GET /api/settings", func(w http.ResponseWriter, r *http.Request) {
-		t := a.settings.get().Theme
-		reply(w, map[string]any{"theme": t, "dark": t.isDark(time.Now().In(a.loc)), "previewDate": a.previewDate()}, nil)
+		st := a.settings.get()
+		reply(w, map[string]any{"theme": st.Theme, "dark": st.Theme.isDark(time.Now().In(a.loc)), "previewDate": a.previewDate(), "calendars": len(st.CalendarURLs)}, nil)
 	})
 	mux.HandleFunc("GET /api/admin/settings", only(a.paired, func(w http.ResponseWriter, r *http.Request) {
 		reply(w, a.settings.get(), nil)
@@ -258,6 +269,7 @@ func (a *app) routes() *http.ServeMux {
 		hub.publish("paired")
 		reply(w, map[string]bool{"ok": true}, nil)
 	})
+	a.adminRoutes(mux)
 	mux.HandleFunc("GET /api/me", func(w http.ResponseWriter, r *http.Request) {
 		reply(w, map[string]bool{"paired": a.paired(r)}, nil)
 	})
@@ -352,7 +364,8 @@ func (c *cached) reset() {
 	c.mu.Unlock()
 }
 
-func (c *cached) serve(w http.ResponseWriter, r *http.Request) {
+// get returns the cached value (refreshing it when older than ttl) and its age; stale data beats no data.
+func (c *cached) get() (any, time.Duration, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.val == nil || time.Since(c.at) > c.ttl {
@@ -360,13 +373,19 @@ func (c *cached) serve(w http.ResponseWriter, r *http.Request) {
 		if err == nil {
 			c.val, c.at = v, time.Now()
 		} else if c.val == nil {
-			reply(w, nil, err)
-			return
+			return nil, 0, err
 		} else {
 			slog.Warn("serving stale data", "err", err)
 		}
 	}
-	reply(w, c.val, nil)
+	return c.val, time.Since(c.at), nil
+}
+
+func (c *cached) serve(w http.ResponseWriter, r *http.Request) {
+	v, age, err := c.get()
+	// the display shows "Stand hh:mm" when data is old (no internet)
+	w.Header().Set("X-Data-Age", strconv.Itoa(int(age.Seconds())))
+	reply(w, v, err)
 }
 
 type hub struct {

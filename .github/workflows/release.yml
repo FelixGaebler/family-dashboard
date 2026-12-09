@@ -38,9 +38,13 @@ jobs:
         run: |
           cp dist/daydock-linux-armv7 .
           SHA=$(sha256sum daydock-linux-armv7 | cut -d' ' -f1)
-          echo "{\"version\":\"$V\",\"url\":\"https://github.com/$GITHUB_REPOSITORY/releases/download/v$V/daydock-linux-armv7\",\"sha256\":\"$SHA\"}" > manifest.json
+          # OS config (kiosk, thermal guard, polkit, updater itself ...) travels with the release, owned by root
+          tar -C rootfs-overlay --owner=0 --group=0 --sort=name --mtime=@0 -czf overlay.tgz .
+          OSHA=$(sha256sum overlay.tgz | cut -d' ' -f1)
+          BASE="https://github.com/$GITHUB_REPOSITORY/releases/download/v$V"
+          echo "{\"version\":\"$V\",\"url\":\"$BASE/daydock-linux-armv7\",\"sha256\":\"$SHA\",\"overlay_url\":\"$BASE/overlay.tgz\",\"overlay_sha256\":\"$OSHA\"}" > manifest.json
           umask 077; printf '%s\n' "$SIGNING_KEY" > key.pem
           openssl pkeyutl -sign -inkey key.pem -rawin -in manifest.json -out manifest.sig
           rm -f key.pem
           cat manifest.json
-          gh release create "v$V" daydock-linux-armv7 manifest.json manifest.sig --title "$V" --notes "DayDock $V (gebaut aus $GITHUB_SHA)"
+          gh release create "v$V" daydock-linux-armv7 overlay.tgz manifest.json manifest.sig --title "$V" --notes "DayDock $V (gebaut aus $GITHUB_SHA)"

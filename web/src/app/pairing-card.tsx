@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { get } from "@/lib/api";
 
 type Pairing = { url: string; expires: string; paired: number };
-const SHOW_MS = 5_000; // after a tap the QR stays only briefly
+const SHOW_MS = 60_000; // after a tap: until a phone pairs, at most 1 min (UX review: 5 s was too short to open the camera)
 
 // Draws the QR modules in the current text colour on a transparent background (follows light/dark).
 // One path, one fill: cheap for software rendering.
@@ -21,7 +21,7 @@ function QrCode({ rows, className }: { rows: string[]; className?: string }) {
   );
 }
 
-// Without a paired phone the QR is always visible; afterwards a tap on the quiet button reveals it for 5 s.
+// Without a paired phone the QR is always visible; afterwards a tap on the quiet button reveals it until pairing (max 1 min); tapping it hides it.
 // `pairedTick` increments when a phone pairs (SSE "paired"): hide the QR and refresh.
 export function PairingCard({ pairedTick }: { pairedTick: number }) {
   const [info, setInfo] = useState<Pairing | null>(null);
@@ -54,7 +54,7 @@ export function PairingCard({ pairedTick }: { pairedTick: number }) {
       </Button>
     );
   return (
-    <div className="flex items-center gap-5">
+    <div className="flex items-center gap-5" onClick={() => setOpenedAt(null)}>
       <div className="max-w-[16rem] text-right text-lg">
         <div className="font-heading text-2xl">Mit dem Handy scannen</div>
         <div className="text-muted-foreground">um Einkauf, Termine und Anzeige einzustellen.</div>

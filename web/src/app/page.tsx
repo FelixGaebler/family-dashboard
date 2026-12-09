@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { get, type CalendarEvent, type Lists } from "@/lib/api";
+import { get, getWithAge, type CalendarEvent, type Lists } from "@/lib/api";
 import { weatherLabel, type Weather } from "@/lib/weather";
 import { parseDay, previewDate, season } from "@/lib/season";
 import { Buddy } from "./buddy";
@@ -37,6 +37,9 @@ function groupByDay(events: CalendarEvent[]) {
 
 export default function Dashboard() {
   const [weather, setWeather] = useState<Weather | null>(null);
+  // when the weather was last fetched from the internet (server cache age); old = no connection
+  const [weatherAt, setWeatherAt] = useState<Date | null>(null);
+  const [calendars, setCalendars] = useState(0);
   const [events, setEvents] = useState<CalendarEvent[] | null>(null);
   const [lists, setLists] = useState<Lists>({ shopping: [], todos: [] });
   const [pairedTick, setPairedTick] = useState(0);
@@ -51,15 +54,20 @@ export default function Dashboard() {
     // Keep the last good data on failure (offline: show what we had).
     const loadLists = () => get<Lists>("/api/lists").then((l) => l && setLists(l));
     const loadRemote = () => {
-      get<Weather>("/api/weather").then((w) => w && setWeather(w));
+      getWithAge<Weather>("/api/weather").then((r) => {
+        if (!r) return;
+        setWeather(r.data);
+        setWeatherAt(new Date(Date.now() - r.age * 1000));
+      });
       get<CalendarEvent[]>("/api/calendar").then((e) => e && setEvents(e));
     };
     // Theme schedule is evaluated by the server; recheck every minute and on settings changes.
     const loadTheme = () =>
-      get<{ dark: boolean; previewDate: string }>("/api/settings").then((s) => {
+      get<{ dark: boolean; previewDate: string; calendars: number }>("/api/settings").then((s) => {
         if (!s) return;
         document.documentElement.classList.toggle("dark", s.dark);
         setServerPreview(parseDay(s.previewDate));
+        setCalendars(s.calendars);
       });
     loadLists();
     loadRemote();
@@ -93,18 +101,23 @@ export default function Dashboard() {
       className="grid h-dvh touch-manipulation select-none grid-rows-[auto_1fr_auto] gap-6 px-12 pt-8 pb-10"
       onContextMenu={(e) => e.preventDefault()}
     >
-      <header className="flex items-end justify-between gap-8">
+      <header className="flex items-end justify-between gap-6">
         <Clock />
         {weather && (
-          <div className="flex items-end gap-10">
+          <div className="flex items-end gap-6">
             <div className="flex items-center gap-4">
               <WeatherIcon code={weather.current.weather_code} className="size-20" />
               <div>
                 <div className="font-heading text-6xl font-medium leading-none">{Math.round(weather.current.temperature_2m)}°</div>
-                <div className="mt-1 text-xl text-muted-foreground">{weatherLabel(weather.current.weather_code)}</div>
+                <div className="mt-1 whitespace-nowrap text-xl text-muted-foreground">
+                  {weatherLabel(weather.current.weather_code)} · bis {Math.round(weather.daily.temperature_2m_max[0])}°
+                </div>
+                {weatherAt && day && day.getTime() - weatherAt.getTime() > 30 * 60_000 && (
+                  <div className="mt-1 text-lg text-destructive">Stand {timeFmt.format(weatherAt)} · keine Internetverbindung</div>
+                )}
               </div>
             </div>
-            <ul className="flex gap-6 text-center">
+            <ul className="flex gap-4 text-center">
               {weather.daily.time.slice(1, 4).map((day, i) => (
                 <li key={day} className="flex flex-col items-center gap-1">
                   <span className="text-lg text-muted-foreground">{shortDay.format(new Date(day))}</span>
@@ -119,19 +132,21 @@ export default function Dashboard() {
         )}
       </header>
 
-      <div className="grid min-h-0 grid-cols-[1.3fr_1fr_1fr] gap-12 border-t border-border pt-6">
+      {/* without any calendar the appointments column is left out (its empty text was meant for the family, not the reader) */}
+      <div className={`grid min-h-0 gap-12 border-t border-border pt-6 ${calendars > 0 ? "grid-cols-[1.3fr_1fr_1fr]" : "grid-cols-2"}`}>
+        {calendars > 0 && (
         <section className="flex min-h-0 flex-col">
           <h2 className="mb-3 font-heading text-3xl font-medium">Termine</h2>
           <div className="flex min-h-0 flex-col gap-5 overflow-y-auto">
-            {events?.length === 0 && <p className="text-xl text-muted-foreground">Die nächsten 7 Tage sind frei.</p>}
-            {events === null && <p className="text-xl text-muted-foreground">Noch kein Kalender verbunden. Das geht am Handy.</p>}
+            {events?.length === 0 && <p className="text-2xl text-muted-foreground">Die nächsten 7 Tage sind frei.</p>}
+            {events === null && <p className="text-2xl text-muted-foreground">Termine konnten nicht geladen werden.</p>}
             {groupByDay(events ?? []).map(([day, list]) => (
               <div key={day}>
-                <div className="mb-1 text-xl font-bold">{day}</div>
+                <div className="mb-1 text-2xl font-bold">{day}</div>
                 <ul className="flex flex-col gap-1">
                   {list.map((e, i) => (
-                    <li key={i} className="flex gap-4 text-xl">
-                      <span className="w-16 shrink-0 tabular-nums text-muted-foreground">{e.allDay ? "ganztags" : timeFmt.format(new Date(e.start))}</span>
+                    <li key={i} className="flex gap-5 py-0.5 text-2xl">
+                      <span className="w-24 shrink-0 tabular-nums text-muted-foreground">{e.allDay ? "ganztags" : timeFmt.format(new Date(e.start))}</span>
                       <span>{e.title}</span>
                     </li>
                   ))}
@@ -140,6 +155,7 @@ export default function Dashboard() {
             ))}
           </div>
         </section>
+        )}
         <ListCard list="shopping" title="Einkauf" items={lists.shopping} />
         <ListCard list="todos" title="To-dos" items={lists.todos} />
       </div>
@@ -147,12 +163,12 @@ export default function Dashboard() {
       <footer className="flex items-end justify-between">
         <div className="relative flex flex-col">
           <div className="flex items-end gap-12 pl-2">
-            <Buddy data={{ weather, events, lists }} dateOverride={preview} />
+            <Buddy data={{ weather, events, lists }} dateOverride={preview} besideProps={s !== null && s.kind !== "newyear"} />
             <Decor season={s} />
           </div>
           {/* the shelf the sparrow (and the seasonal props) stand on */}
           <div className="h-3 w-[34rem] rounded-sm border-b-4 border-shelf-edge bg-shelf" />
-          {(s?.kind === "silvester" || s?.kind === "newyear") && <Fireworks className="absolute bottom-24 left-[36rem] h-56 w-auto" />}
+          {(s?.kind === "silvester" || s?.kind === "newyear") && <Fireworks className="absolute bottom-16 left-[55rem] h-36 w-auto" />}
         </div>
         <div className="mb-6 flex items-center gap-2">
           <WifiPanel />

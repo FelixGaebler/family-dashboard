@@ -14,13 +14,13 @@ export function ListCard({ list, title, items }: { list: ListName; title: string
         {items.map((item) => (
           <li key={item.id}>
             {/* Whole row is the touch target. */}
-            <Label className="flex cursor-pointer items-center gap-4 py-2.5 text-xl font-normal">
-              <Checkbox className="size-8 rounded-md border-2 border-muted-foreground bg-transparent" checked={item.done} onCheckedChange={() => post(`/api/lists/${list}/${item.id}/toggle`)} />
+            <Label className="flex cursor-pointer items-center gap-5 py-3 text-2xl font-normal">
+              <Checkbox className="size-10 rounded-md border-2 border-muted-foreground bg-transparent" checked={item.done} onCheckedChange={() => post(`/api/lists/${list}/${item.id}/toggle`)} />
               <span className={item.done ? "text-muted-foreground line-through" : ""}>{item.text}</span>
             </Label>
           </li>
         ))}
-        {items.length === 0 && <li className="text-xl text-muted-foreground">Nichts offen.</li>}
+        {items.length === 0 && <li className="text-2xl text-muted-foreground">Nichts offen.</li>}
       </ul>
     </section>
   );

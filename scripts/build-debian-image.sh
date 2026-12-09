@@ -85,7 +85,7 @@ if [ -f build/.wifi.env ]; then
 fi
 
 cp -a rootfs-overlay/. $R/   # versioned config files (thermal guard, ...)
-chroot $R systemctl enable daydock-thermal.service daydock-kiosk.service daydock-app.service daydock-update.timer >/dev/null 2>&1
+chroot $R systemctl enable daydock-thermal.service daydock-kiosk.service daydock-app.service daydock-update.timer daydock-update-request.path >/dev/null 2>&1
 chroot $R systemctl set-default graphical.target >/dev/null
 chroot $R systemctl enable ssh-hostkeys.service systemd-resolved systemd-timesyncd NetworkManager avahi-daemon ssh >/dev/null 2>&1
 chroot $R apt-get clean

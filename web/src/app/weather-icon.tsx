@@ -10,5 +10,5 @@ export function WeatherIcon({ code, className }: { code: number; className?: str
     (code >= 71 && code <= 77) || code === 85 || code === 86 ? [CloudSnow, false] :
     code >= 95 ? [CloudLightning, false] :
     [CloudRain, false];
-  return <Icon aria-hidden className={`${className ?? ""} ${warm ? "text-accent" : "text-muted-foreground"}`} strokeWidth={1.6} />;
+  return <Icon aria-hidden className={`${className ?? ""} ${warm ? "text-sun" : "text-muted-foreground"}`} strokeWidth={1.6} />;
 }
