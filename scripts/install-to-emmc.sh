@@ -27,7 +27,11 @@ mkfs.ext4 -F -q -L daydock-root ${T}p2
 M=/mnt/emmc; mkdir -p $M; mount ${T}p2 $M; mkdir -p $M/boot/efi; mount ${T}p1 $M/boot/efi
 trap 'umount $M/boot/efi $M 2>/dev/null || true' EXIT
 echo "copying root fs..."
-tar -C / --one-file-system --xattrs --acls -cpf - . | tar -C $M --xattrs --acls -xpf -
+# /boot/efi is copied separately (FAT has no ACLs); tar exit 1 = "file changed while reading" (live system) is fine.
+set +e
+tar -C / --one-file-system --xattrs --acls --exclude=./boot/efi --warning=no-file-changed -cpf - . | tar -C $M --xattrs --acls -xpf -
+rc=("${PIPESTATUS[@]}"); set -e
+[ "${rc[0]}" -le 1 ] && [ "${rc[1]}" = 0 ] || { echo "copy failed (tar rc ${rc[*]})"; exit 1; }
 cp -r /boot/efi/. $M/boot/efi/
 # Firmware's existing boot entry points at the Windows path; put the Linux boot shim there too (plus the removable-media fallback path).
 mkdir -p $M/boot/efi/EFI/Microsoft/Boot && cp /boot/efi/efi/boot/bootarm.efi $M/boot/efi/EFI/Microsoft/Boot/bootmgfw.efi
