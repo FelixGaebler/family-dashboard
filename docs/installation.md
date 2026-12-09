@@ -13,9 +13,9 @@ Flashen immer mit `scripts/flash-usb.sh <image> diskN` (prüft USB/extern/entfer
 ## 1a. Gerät gesperrt → Windows RT neu installieren (BMR) – Entscheidung 2026-12-08
 Ausgangslage: Surface gesperrt, lokales Konto (kein Online-BitLocker-Schlüssel), Passwort unbekannt. Besitzer hat
 Datenverlust freigegeben. BMR beseitigt zugleich die „Jailbreak Killing“-Updates.
-1. Mac: `scripts/fetch-parallel.sh https://archive.org/download/surface-rt-8.1/SurfaceRT_BMR_20.8.17.0.zip downloads/SurfaceRT_BMR_20.8.17.0.zip a7abacd2af81b447c42cb44c04ae9a616d4f91e2`
-   (SHA1 von archive.org), dann `scripts/build-fat32-usb.sh downloads/SurfaceRT_BMR_20.8.17.0.zip RECOVERY build/recovery-usb.img`
-   und `scripts/flash-usb.sh build/recovery-usb.img disk4` (im Terminal, braucht sudo).
+1. Mac: `scripts/fetch-parallel.sh https://archive.org/download/surface-2-8.1/Surface2_BMR_20.2.19.0.zip downloads/Surface2_BMR_20.2.19.0.zip 8f15644409edb1d34d17866ab8cfbf30766db2cf` (Surface 2! Surface-RT-Image hat keine Treiber fürs Gerät)
+   (SHA1 von archive.org), dann `scripts/build-fat32-usb.sh downloads/Surface2_BMR_20.2.19.0.zip RECOVERY build/recovery-s2-usb.img`
+   und `scripts/flash-usb.sh build/recovery-s2-usb.img disk4` (im Terminal, braucht sudo).
 2. Surface **am Ladegerät**, aus. Stick rein, **Lautstärke leiser halten + Power kurz drücken**, Lautstärke loslassen, wenn das Surface-Logo erscheint.
 3. Sprache/Tastatur wählen → **Problembehandlung** → **PC zurücksetzen** → Windows 8.1 → **Laufwerk vollständig bereinigen** → Zurücksetzen. Dauert lange.
 4. Einrichtung (OOBE): **WLAN überspringen**, lokales Konto mit bekanntem Passwort anlegen, **keine Updates installieren**.
