@@ -13,7 +13,7 @@ lief als Next-Server mit Server Actions und widersprach damit der Vorgabe.
 - Build: `scripts/build-app.sh` erzeugt `dist/daydock-linux-armv7`. Dev: `scripts/dev.sh` (Go proxyt auf `next dev`).
 
 ## Konsequenzen
-- React und Next bringen ~100–150 KB JS in den Browser. Ob das auf dem Tegra 3 ohne GPU flüssig läuft, ist **offen**:
+- React und Next bringen ~100–150 KB JS in den Browser. Ob das auf dem Tegra 4 (Surface 2) ohne GPU flüssig läuft, ist **offen**:
   Messung nach Hardware-Validierung. Fallback: dieselbe API, schlankeres Frontend (Svelte/Preact).
 - Keine Animationen, Schatten oder Blur (`globals.css` schaltet Transitions global ab).
 - Sicherheit bisher: Host-Header-Allowlist (DNS-Rebinding), Origin-Check + JSON-only für Schreibzugriffe (CSRF).

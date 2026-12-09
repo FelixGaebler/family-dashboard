@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the DayDock app: static web export embedded into one Go binary.
-# Output: dist/daydock-linux-armv7 (Surface RT) and dist/daydock-<host> (local testing).
+# Output: dist/daydock-linux-armv7 (Surface 2) and dist/daydock-<host> (local testing).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
