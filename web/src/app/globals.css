@@ -136,7 +136,7 @@
   }
 }
 
-/* Surface 2 renders without GPU: no motion at all. */
+/* Surface 2 renders without GPU: no motion at all, except the tiny stepped decoration animations below. */
 *, *::before, *::after {
   transition: none !important;
   animation: none !important;
@@ -159,4 +159,24 @@
   border-width: 16px 18px 0 0;
   border-style: solid;
   border-color: var(--card) transparent transparent transparent;
+}
+
+/* Decoration motion: few discrete steps (~4 repaints/s) on small areas only; !important beats the global "none" above. */
+@keyframes flicker {
+  0% { transform: scaleY(1); }
+  25% { transform: scaleY(0.84) translateX(0.5px); }
+  50% { transform: scaleY(1.06); }
+  75% { transform: scaleY(0.9) translateX(-0.5px); }
+}
+.flicker { transform-box: fill-box; transform-origin: 50% 100%; animation: flicker 1s steps(1) infinite !important; }
+@keyframes twinkle {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+.twinkle { animation: twinkle 1.6s steps(1) infinite !important; }
+.phase-1 { animation-delay: -0.3s !important; }
+.phase-2 { animation-delay: -0.7s !important; }
+.phase-3 { animation-delay: -1.1s !important; }
+@media (prefers-reduced-motion: reduce) {
+  .flicker, .twinkle { animation: none !important; }
 }

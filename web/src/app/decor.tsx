@@ -1,6 +1,8 @@
-// Seasonal props on the shelf. Static SVG only (software rendering): no animation, the "sparkle" is drawn.
+// Seasonal props on the shelf. Only tiny stepped animations (globals.css .flicker/.twinkle): software rendering.
 import type { Season } from "@/lib/season";
 
+// out-of-phase starts for neighbouring flames/bursts (classes in globals.css)
+const PHASE = ["", "phase-1", "phase-2", "phase-3"];
 const GREEN = [47, 107, 69], BROWN = [122, 90, 50];
 const mix = (t: number) => `rgb(${GREEN.map((g, i) => Math.round(g + (BROWN[i] - g) * t)).join(",")})`;
 
@@ -12,10 +14,10 @@ function AdventWreath({ candles }: { candles: number }) {
         <g key={x}>
           <rect x={x - 6} y={i % 3 === 0 ? 42 : 36} width="12" height="46" rx="2" fill="#B23A3A" />
           {i < candles && (
-            <>
+            <g className={`flicker ${PHASE[i % 4]}`}>
               <path d={`M${x} ${i % 3 === 0 ? 22 : 16} C${x + 6} ${i % 3 === 0 ? 32 : 26} ${x + 4} ${i % 3 === 0 ? 40 : 34} ${x} ${i % 3 === 0 ? 40 : 34} C${x - 4} ${i % 3 === 0 ? 40 : 34} ${x - 6} ${i % 3 === 0 ? 32 : 26} ${x} ${i % 3 === 0 ? 22 : 16} Z`} fill="#F2B544" />
               <circle cx={x} cy={i % 3 === 0 ? 35 : 29} r="2.5" fill="#FFF3C4" />
-            </>
+            </g>
           )}
         </g>
       ))}
@@ -61,8 +63,8 @@ function DiscoBall() {
         {[19, 27, 35, 43, 51, 59, 67].map((x) => <path key={x} d={`M${x} 46 Q${45 + (x - 45) * 1.6} 80 ${x} 114`} fill="none" />)}
         {[[30, 64], [38, 56], [52, 72], [62, 88], [34, 96]].map(([x, y]) => <rect key={`${x}${y}`} x={x} y={y} width="7" height="7" fill="#F1EBDF" />)}
       </g>
-      {[[10, 60], [80, 66], [14, 112], [78, 116]].map(([x, y]) => (
-        <path key={`${x}${y}`} d={`M${x} ${y - 6} V${y + 6} M${x - 6} ${y} H${x + 6}`} stroke="#E0B04A" strokeWidth="2" strokeLinecap="round" />
+      {[[10, 60], [80, 66], [14, 112], [78, 116]].map(([x, y], i) => (
+        <path key={`${x}${y}`} className={`twinkle ${PHASE[i % 4]}`} d={`M${x} ${y - 6} V${y + 6} M${x - 6} ${y} H${x + 6}`} stroke="#E0B04A" strokeWidth="2" strokeLinecap="round" />
       ))}
     </svg>
   );
@@ -72,8 +74,8 @@ export function Fireworks({ className }: { className?: string }) {
   const bursts: [number, number, number, string][] = [[60, 60, 38, "#E0B04A"], [150, 40, 30, "#D9775F"], [215, 85, 26, "#6FB6A8"]];
   return (
     <svg viewBox="0 0 260 140" className={className} role="img" aria-label="Feuerwerk">
-      {bursts.map(([cx, cy, r, col]) => (
-        <g key={cx} stroke={col} strokeWidth="2.5" strokeLinecap="round">
+      {bursts.map(([cx, cy, r, col], b) => (
+        <g key={cx} stroke={col} strokeWidth="2.5" strokeLinecap="round" className={`twinkle ${PHASE[b % 4]}`}>
           {Array.from({ length: 12 }, (_, i) => {
             const a = (i / 12) * 2 * Math.PI;
             return <path key={i} d={`M${cx + Math.cos(a) * r * 0.35} ${cy + Math.sin(a) * r * 0.35} L${cx + Math.cos(a) * r} ${cy + Math.sin(a) * r}`} />;
@@ -116,12 +118,7 @@ export function Decor({ season }: { season: Season }) {
     case "xmas":
       return <XmasTree brown={season.brown} />;
     case "silvester":
-      return (
-        <div className="flex items-end gap-6">
-          <XmasTree brown={1} />
-          <DiscoBall />
-        </div>
-      );
+      return <DiscoBall />;
     case "easter":
       return <EasterNest />;
   }
