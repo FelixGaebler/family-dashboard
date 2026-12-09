@@ -35,7 +35,7 @@ export function Buddy({ data }: { data: Omit<SayInput, "now"> }) {
       }}
       aria-label="Spatz antippen"
     >
-      <Sparrow pose={talking ? "talk" : night ? "sleep" : "idle"} className="relative top-2 size-40 shrink-0" />
+      <Sparrow pose={talking ? "talk" : night ? "sleep" : "idle"} className="relative top-1 size-40 shrink-0" />
       {talking && line && (
         <p className="bubble relative mb-10 max-w-[30rem] rounded-2xl bg-card px-7 py-5 font-heading text-3xl leading-snug text-card-foreground">
           {line}

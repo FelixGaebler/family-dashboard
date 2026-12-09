@@ -2,12 +2,13 @@
 export type Pose = "idle" | "talk" | "sleep";
 
 export function Sparrow({ pose, className }: { pose: Pose; className?: string }) {
+  // xMidYMax: drawing anchored to the bottom edge, so the feet stand on whatever is below (the shelf)
   return (
-    <svg viewBox="0 0 130 100" className={className} role="img" aria-label="Spatz">
+    <svg viewBox="0 0 130 100" preserveAspectRatio="xMidYMax meet" className={className} role="img" aria-label="Spatz">
       {/* tail */}
       <path d="M30 58 L4 50 L8 62 L30 68 Z" fill="#6E5236" />
       {/* legs */}
-      <path d="M58 82 L56 96 M70 82 L72 96" stroke="#6B5A48" strokeWidth="3" strokeLinecap="round" />
+      <path d="M58 82 L56 99 M70 82 L72 99 M51 99 H60 M68 99 H77" stroke="#6B5A48" strokeWidth="3" strokeLinecap="round" />
       {/* body + belly */}
       <ellipse cx="60" cy="60" rx="35" ry="27" fill="#8B6B4A" />
       <ellipse cx="68" cy="68" rx="23" ry="17" fill="#E6D9C2" />
