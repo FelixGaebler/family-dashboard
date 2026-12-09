@@ -38,8 +38,20 @@ export function season(now: Date): Season {
   return null;
 }
 
+/** "2026-12-24" -> noon that day in Berlin (noon: safe from DST/UTC day shifts). */
+export const parseDay = (v: string | null | undefined) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(`${v}T12:00:00+01:00`) : null);
+
 /** For previews: `?date=2026-12-24` on the display page. */
-export function previewDate(search: string): Date | null {
-  const v = new URLSearchParams(search).get("date");
-  return v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(`${v}T12:00:00+01:00`) : null;
+export const previewDate = (search: string) => parseDay(new URLSearchParams(search).get("date"));
+
+const iso = (dayNumber: number) => new Date(dayNumber * 86_400_000).toISOString().slice(0, 10);
+
+/** Dates for the /test/ page: Advent Sundays and Easter of a given year as YYYY-MM-DD. */
+export function adventSunday(y: number, n: 1 | 2 | 3 | 4) {
+  const xmasDow = new Date(Date.UTC(y, 11, 25)).getUTCDay();
+  return iso(dayNo(y, 12, 25) - (xmasDow === 0 ? 7 : xmasDow) - 7 * (4 - n));
+}
+export function easterDay(y: number, offset = 0) {
+  const [m, d] = easterSunday(y);
+  return iso(dayNo(y, m, d) + offset);
 }

@@ -92,6 +92,22 @@ type app struct {
 	hub               *hub
 	pair              *pairing
 	weather, calendar *cached
+
+	// preview: a date the display pretends it is (seasonal decoration test from /test/ on the phone), in memory only
+	previewMu    sync.Mutex
+	preview      string
+	previewUntil time.Time
+}
+
+const previewTTL = 10 * time.Minute // a forgotten test must not leave the display in New Year's Eve mode
+
+func (a *app) previewDate() string {
+	a.previewMu.Lock()
+	defer a.previewMu.Unlock()
+	if time.Now().After(a.previewUntil) {
+		a.preview = ""
+	}
+	return a.preview
 }
 
 func (a *app) paired(r *http.Request) bool        { return validSession(a.db, r) }
@@ -136,7 +152,7 @@ func (a *app) routes() *http.ServeMux {
 	// Display theme: public, without calendar URLs (those contain secret tokens).
 	mux.HandleFunc("GET /api/settings", func(w http.ResponseWriter, r *http.Request) {
 		t := a.settings.get().Theme
-		reply(w, map[string]any{"theme": t, "dark": t.isDark(time.Now().In(a.loc))}, nil)
+		reply(w, map[string]any{"theme": t, "dark": t.isDark(time.Now().In(a.loc)), "previewDate": a.previewDate()}, nil)
 	})
 	mux.HandleFunc("GET /api/admin/settings", only(a.paired, func(w http.ResponseWriter, r *http.Request) {
 		reply(w, a.settings.get(), nil)
@@ -154,6 +170,25 @@ func (a *app) routes() *http.ServeMux {
 		a.calendar.reset()
 		hub.publish("settings")
 		reply(w, a.settings.get(), nil)
+	}))
+
+	mux.HandleFunc("PUT /api/admin/preview", only(a.paired, func(w http.ResponseWriter, r *http.Request) {
+		var body struct{ Date string }
+		if err := json.NewDecoder(io.LimitReader(r.Body, 256)).Decode(&body); err != nil {
+			http.Error(w, "bad json", http.StatusBadRequest)
+			return
+		}
+		if body.Date != "" {
+			if _, err := time.Parse("2006-01-02", body.Date); err != nil {
+				http.Error(w, "date must be YYYY-MM-DD", http.StatusBadRequest)
+				return
+			}
+		}
+		a.previewMu.Lock()
+		a.preview, a.previewUntil = body.Date, time.Now().Add(previewTTL)
+		a.previewMu.Unlock()
+		hub.publish("settings")
+		reply(w, map[string]any{"previewDate": body.Date, "until": time.Now().Add(previewTTL)}, nil)
 	}))
 
 	// Pairing: code + QR only for the display itself.

@@ -130,6 +130,17 @@ func TestPairingFlow(t *testing.T) {
 	if !strings.Contains(do(t, h, "GET", "/api/admin/settings", phone, "", cookie).Body.String(), "secret-token") {
 		t.Fatal("admin settings missing calendar url")
 	}
+
+	expect(do(t, h, "PUT", "/api/admin/preview", phone, `{"date":"2026-12-24"}`), 401, "unpaired preview")
+	expect(do(t, h, "PUT", "/api/admin/preview", phone, `{"date":"24.12.2026"}`, cookie), 400, "bad preview date")
+	expect(do(t, h, "PUT", "/api/admin/preview", phone, `{"date":"2026-12-24"}`, cookie), 200, "set preview")
+	if !strings.Contains(do(t, h, "GET", "/api/settings", kiosk, "").Body.String(), `"previewDate":"2026-12-24"`) {
+		t.Fatal("display does not see preview date")
+	}
+	a.previewUntil = time.Now().Add(-time.Second)
+	if strings.Contains(do(t, h, "GET", "/api/settings", kiosk, "").Body.String(), "2026-12-24") {
+		t.Fatal("preview date did not expire")
+	}
 }
 
 func TestPairingBurnsAfterFails(t *testing.T) {

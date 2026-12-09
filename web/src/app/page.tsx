@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { get, type CalendarEvent, type Lists } from "@/lib/api";
 import { weatherLabel, type Weather } from "@/lib/weather";
-import { previewDate, season } from "@/lib/season";
+import { parseDay, previewDate, season } from "@/lib/season";
 import { Buddy } from "./buddy";
 import { Decor, Fireworks } from "./decor";
 import { Clock } from "./clock";
@@ -41,7 +41,9 @@ export default function Dashboard() {
   const [pairedTick, setPairedTick] = useState(0);
   // ?date=YYYY-MM-DD previews the seasonal decoration; the day is re-evaluated with the 5-minute data refresh
   const [day, setDay] = useState<Date | null>(null);
-  const preview = typeof location === "undefined" ? null : previewDate(location.search);
+  // preview: ?date= in the URL, or a test date set from the phone (/test/, expires on the server after 10 min)
+  const [serverPreview, setServerPreview] = useState<Date | null>(null);
+  const preview = (typeof location === "undefined" ? null : previewDate(location.search)) ?? serverPreview;
   const s = season(preview ?? day ?? new Date());
 
   useEffect(() => {
@@ -53,7 +55,11 @@ export default function Dashboard() {
     };
     // Theme schedule is evaluated by the server; recheck every minute and on settings changes.
     const loadTheme = () =>
-      get<{ dark: boolean }>("/api/settings").then((s) => s && document.documentElement.classList.toggle("dark", s.dark));
+      get<{ dark: boolean; previewDate: string }>("/api/settings").then((s) => {
+        if (!s) return;
+        document.documentElement.classList.toggle("dark", s.dark);
+        setServerPreview(parseDay(s.previewDate));
+      });
     loadLists();
     loadRemote();
     loadTheme();

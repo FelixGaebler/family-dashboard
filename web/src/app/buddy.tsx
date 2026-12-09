@@ -21,9 +21,10 @@ export function Buddy({ data, dateOverride }: { data: Omit<SayInput, "now">; dat
   const minutes = Math.floor(now.getTime() / 60_000);
   const tapped = now.getTime() - tap.at < 60_000;
   const night = isNight(now);
-  const talking = tapped || (!night && minutes % SLOT_MIN < TALK_MIN);
+  // during a date preview the sparrow talks all the time, starting with the holiday line; taps step through
+  const talking = !!dateOverride || tapped || (!night && minutes % SLOT_MIN < TALK_MIN);
   const lines = sayings({ ...data, now: dateOverride ?? now });
-  const line = lines[(Math.floor(minutes / SLOT_MIN) + tap.n) % lines.length];
+  const line = lines[((dateOverride ? 0 : Math.floor(minutes / SLOT_MIN)) + tap.n) % lines.length];
 
   // The bubble floats above the sparrow so it never collides with the seasonal props on the shelf.
   return (

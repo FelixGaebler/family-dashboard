@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -16,6 +17,7 @@ const modes: { value: Theme["mode"]; label: string }[] = [
 ];
 
 export default function Admin() {
+  const router = useRouter();
   const [paired, setPaired] = useState<boolean | null>(null);
   const [lists, setLists] = useState<Lists>({ shopping: [], todos: [] });
   const [settings, setSettings] = useState<Settings | null>(null);
@@ -136,7 +138,10 @@ export default function Admin() {
       )}
 
       <p role="status" className="min-h-6 text-muted-foreground">{status}</p>
-      <p className="text-sm text-muted-foreground">Version {version}</p>
+      <div className="flex items-center justify-between">
+        <p className="text-sm text-muted-foreground">Version {version}</p>
+        <Button variant="ghost" onClick={() => router.push("/test/")}>Feiertage testen</Button>
+      </div>
     </main>
   );
 }

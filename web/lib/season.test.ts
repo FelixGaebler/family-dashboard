@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { easterSunday, season } from "./season";
+import { adventSunday, easterDay, easterSunday, season } from "./season";
 
 const on = (iso: string) => season(new Date(`${iso}T12:00:00+01:00`));
 
@@ -28,6 +28,12 @@ describe("season", () => {
     expect(on("2027-03-26")).toEqual({ kind: "easter" }); // Good Friday
     expect(on("2027-03-29")).toEqual({ kind: "easter" }); // Easter Monday
     expect(on("2027-03-30")).toBeNull();
+  });
+  it("gives preset dates for the test page", () => {
+    expect(adventSunday(2026, 1)).toBe("2026-11-29");
+    expect(adventSunday(2026, 3)).toBe("2026-12-13");
+    expect(easterDay(2027)).toBe("2027-03-28");
+    expect(easterDay(2027, -2)).toBe("2027-03-26");
   });
   it("handles a year where Christmas is a Sunday (2022: 1st Advent Nov 27)", () => {
     expect(on("2022-11-27")).toEqual({ kind: "advent", candles: 1 });
