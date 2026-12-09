@@ -22,7 +22,7 @@ if [ ! -f build/rootfs.tar ]; then
 network-manager,wpasupplicant,wireless-regdb,iw,openssh-server,avahi-daemon,libnss-mdns,
 ca-certificates,sudo,curl,iproute2,iputils-ping,procps,less,nano,unattended-upgrades,
 alsa-utils,evtest,usbutils,stress-ng,cage,chromium,fonts-dejavu-core,
-firmware-libertas,firmware-misc-nonfree,cpio"
+firmware-libertas,firmware-misc-nonfree,cpio,fdisk,dosfstools"
   mmdebstrap --arch=armhf --variant=minbase --include="$(echo $PKGS | tr -d " \n")" \
     --components=main,non-free-firmware --skip=cleanup/apt/lists \
     trixie /tmp/rootfs.tar \
@@ -85,7 +85,8 @@ if [ -f build/.wifi.env ]; then
 fi
 
 cp -a rootfs-overlay/. $R/   # versioned config files (thermal guard, ...)
-chroot $R systemctl enable daydock-thermal.service >/dev/null 2>&1
+chroot $R systemctl enable daydock-thermal.service daydock-kiosk.service >/dev/null 2>&1
+chroot $R systemctl set-default graphical.target >/dev/null
 chroot $R systemctl enable ssh-hostkeys.service systemd-resolved systemd-timesyncd NetworkManager avahi-daemon ssh >/dev/null 2>&1
 chroot $R apt-get clean
 
