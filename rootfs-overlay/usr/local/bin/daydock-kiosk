@@ -1,7 +1,7 @@
 #!/bin/sh
 # Kiosk browser. URL from /etc/daydock/kiosk-url (default: local test page).
 URL=$(cat /etc/daydock/kiosk-url 2>/dev/null || echo file:///usr/local/share/daydock/test.html)
-exec chromium --kiosk --ozone-platform=wayland \
+exec chromium --kiosk --ozone-platform=wayland --lang=de-DE \
   --noerrdialogs --disable-session-crashed-bubble --no-first-run --disable-features=Translate,MediaRouter \
   --check-for-update-interval=31536000 --password-store=basic --enable-features=OverlayScrollbar \
   --user-data-dir="$HOME/.config/daydock-chromium" "$URL"

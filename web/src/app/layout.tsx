@@ -1,4 +1,7 @@
 import type { Metadata, Viewport } from "next";
+import "@fontsource/atkinson-hyperlegible-next/400.css";
+import "@fontsource/atkinson-hyperlegible-next/700.css";
+import "@fontsource-variable/fraunces/full.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -14,7 +17,7 @@ export const viewport: Viewport = { themeColor: "#0e7490" };
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="de" className="font-sans">
-      <body className="bg-muted">{children}</body>
+      <body className="bg-background">{children}</body>
     </html>
   );
 }

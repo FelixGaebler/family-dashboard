@@ -5,43 +5,49 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
+  /* "Stube auf dem Land", day: linen with a sage cast, fir-green ink, brass as the only warm accent */
   color-scheme: light;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.52 0.105 223.128);
-  --primary-foreground: oklch(0.984 0.019 200.873);
-  --secondary: oklch(0.967 0.001 286.375);
-  --secondary-foreground: oklch(0.21 0.006 285.885);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.609 0.126 221.723);
-  --sidebar-primary-foreground: oklch(0.984 0.019 200.873);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --background: #E9ECE3;
+  --foreground: #1F3A33;
+  --card: #F5F6F0;
+  --card-foreground: #1F3A33;
+  --popover: #F5F6F0;
+  --popover-foreground: #1F3A33;
+  --primary: #2F5D50;
+  --primary-foreground: #F5F6F0;
+  --secondary: #DDE2D6;
+  --secondary-foreground: #1F3A33;
+  --muted: #DDE2D6;
+  --muted-foreground: #5E716A;
+  --accent: #C99A2E;
+  --accent-foreground: #1F3A33;
+  --destructive: #A3432F;
+  --border: #CBD2C4;
+  --input: #BFC8B8;
+  --ring: #2F5D50;
+  --shelf: #A9825A;
+  --shelf-edge: #8A6844;
+  --chart-1: #2F5D50;
+  --chart-2: #C99A2E;
+  --chart-3: #5E716A;
+  --chart-4: #A9825A;
+  --chart-5: #1F3A33;
+  --radius: 0.75rem;
+  --sidebar: #E9ECE3;
+  --sidebar-foreground: #1F3A33;
+  --sidebar-primary: #2F5D50;
+  --sidebar-primary-foreground: #F5F6F0;
+  --sidebar-accent: #DDE2D6;
+  --sidebar-accent-foreground: #1F3A33;
+  --sidebar-border: #CBD2C4;
+  --sidebar-ring: #2F5D50;
 }
 
 @theme inline {
-  --font-heading: var(--font-sans);
+  --font-sans: "Atkinson Hyperlegible Next", system-ui, sans-serif;
+  --font-heading: "Fraunces Variable", Georgia, serif;
+  --color-shelf: var(--shelf);
+  --color-shelf-edge: var(--shelf-edge);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -83,37 +89,36 @@
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.45 0.085 224.283);
-  --primary-foreground: oklch(0.984 0.019 200.873);
-  --secondary: oklch(0.274 0.006 286.033);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.715 0.143 215.221);
-  --sidebar-primary-foreground: oklch(0.302 0.056 229.695);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  /* night: the room with only the lamp on */
+  color-scheme: dark;
+  --background: #15211D;
+  --foreground: #ECE3CF;
+  --card: #1E2D28;
+  --card-foreground: #ECE3CF;
+  --popover: #1E2D28;
+  --popover-foreground: #ECE3CF;
+  --primary: #E0B04A;
+  --primary-foreground: #15211D;
+  --secondary: #24352F;
+  --secondary-foreground: #ECE3CF;
+  --muted: #24352F;
+  --muted-foreground: #9AA79F;
+  --accent: #E0B04A;
+  --accent-foreground: #15211D;
+  --destructive: #D9775F;
+  --border: #2E423B;
+  --input: #3A5048;
+  --ring: #E0B04A;
+  --shelf: #5C4430;
+  --shelf-edge: #46331F;
+  --sidebar: #15211D;
+  --sidebar-foreground: #ECE3CF;
+  --sidebar-primary: #E0B04A;
+  --sidebar-primary-foreground: #15211D;
+  --sidebar-accent: #24352F;
+  --sidebar-accent-foreground: #ECE3CF;
+  --sidebar-border: #2E423B;
+  --sidebar-ring: #E0B04A;
 }
 
 @layer base {
@@ -140,4 +145,18 @@
 /* Surface 2: 1920x1080 CSS px at devicePixelRatio 1 (Chromium scaling flag breaks under Wayland), read from 2-3 m. */
 @media (min-width: 1600px) {
   html { font-size: 150%; }
+}
+
+/* Fraunces at its softest: round, friendly numerals and headings instead of a sharp display serif */
+.font-heading { font-variation-settings: "SOFT" 100, "WONK" 0; }
+
+/* speech bubble tail pointing down-left to the sparrow */
+.bubble::after {
+  content: "";
+  position: absolute;
+  left: -14px;
+  bottom: 18px;
+  border-width: 10px 16px 10px 0;
+  border-style: solid;
+  border-color: transparent var(--card) transparent transparent;
 }

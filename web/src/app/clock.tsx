@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 
-const time = new Intl.DateTimeFormat("de-DE", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin" });
-const date = new Intl.DateTimeFormat("de-DE", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Berlin" });
+const tz = "Europe/Berlin";
+const time = new Intl.DateTimeFormat("de-DE", { hour: "2-digit", minute: "2-digit", timeZone: tz });
+const date = new Intl.DateTimeFormat("de-DE", { weekday: "long", day: "numeric", month: "long", timeZone: tz });
 
 export function Clock() {
   const [now, setNow] = useState(() => new Date());
@@ -12,9 +13,13 @@ export function Clock() {
     return () => clearInterval(tick);
   }, []);
   return (
-    <div>
-      <div suppressHydrationWarning className="text-7xl font-semibold tabular-nums tracking-tight">{time.format(now)}</div>
-      <div suppressHydrationWarning className="text-2xl text-muted-foreground">{date.format(now)}</div>
+    <div className="flex items-end gap-8">
+      <div suppressHydrationWarning className="font-heading text-[9rem] font-semibold leading-[0.85] tabular-nums tracking-tight">
+        {time.format(now)}
+      </div>
+      <div suppressHydrationWarning className="pb-2 font-heading text-4xl font-normal">
+        {date.format(now)}
+      </div>
     </div>
   );
 }

@@ -1,22 +1,32 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { get, type CalendarEvent, type Lists } from "@/lib/api";
 import { weatherLabel, type Weather } from "@/lib/weather";
+import { Buddy } from "./buddy";
 import { Clock } from "./clock";
 import { ListCard } from "./list-card";
 import { PairingCard } from "./pairing-card";
+import { WeatherIcon } from "./weather-icon";
 
 const tz = "Europe/Berlin";
-const dayFmt = new Intl.DateTimeFormat("de-DE", { weekday: "long", day: "numeric", month: "numeric", timeZone: tz });
+const dayKey = new Intl.DateTimeFormat("sv-SE", { timeZone: tz });
+const dayName = new Intl.DateTimeFormat("de-DE", { weekday: "long", day: "numeric", month: "long", timeZone: tz });
 const shortDay = new Intl.DateTimeFormat("de-DE", { weekday: "short", timeZone: tz });
 const timeFmt = new Intl.DateTimeFormat("de-DE", { hour: "2-digit", minute: "2-digit", timeZone: tz });
+
+// "Heute" / "Morgen" read faster than a date for the next two days.
+function dayHeading(start: Date) {
+  const today = dayKey.format(new Date());
+  const tomorrow = dayKey.format(new Date(Date.now() + 86_400_000));
+  const k = dayKey.format(start);
+  return k === today ? "Heute" : k === tomorrow ? "Morgen" : dayName.format(start);
+}
 
 function groupByDay(events: CalendarEvent[]) {
   const days = new Map<string, CalendarEvent[]>();
   for (const e of events) {
-    const key = dayFmt.format(new Date(e.start));
+    const key = dayHeading(new Date(e.start));
     days.set(key, [...(days.get(key) ?? []), e]);
   }
   return [...days];
@@ -62,71 +72,68 @@ export default function Dashboard() {
   }, []);
 
   return (
-    <main className="grid h-dvh grid-cols-3 gap-4 p-4">
-      <section className="flex flex-col gap-4">
-        <Card>
-          <CardContent>
-            <Clock />
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-xl">Wetter</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {weather ? (
-              <>
-                <div className="text-5xl font-semibold">{Math.round(weather.current.temperature_2m)}°</div>
-                <div className="mb-4 text-lg text-muted-foreground">{weatherLabel(weather.current.weather_code)}</div>
-                <div className="grid grid-cols-4 gap-2 text-center">
-                  {weather.daily.time.map((day, i) => (
-                    <div key={day}>
-                      <div className="font-medium">{shortDay.format(new Date(day))}</div>
-                      <div className="text-sm text-muted-foreground">{weatherLabel(weather.daily.weather_code[i])}</div>
-                      <div>
-                        {Math.round(weather.daily.temperature_2m_max[i])}° / {Math.round(weather.daily.temperature_2m_min[i])}°
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </>
-            ) : (
-              <p className="text-muted-foreground">Kein Wetter verfügbar</p>
-            )}
-          </CardContent>
-        </Card>
-        <PairingCard pairedTick={pairedTick} />
-      </section>
-
-      <Card className="min-h-0">
-        <CardHeader>
-          <CardTitle className="text-xl">Termine</CardTitle>
-        </CardHeader>
-        <CardContent className="flex min-h-0 flex-col gap-4 overflow-y-auto">
-          {events?.length === 0 && <p className="text-muted-foreground">Keine Termine in den nächsten 7 Tagen</p>}
-          {events === null && <p className="text-muted-foreground">Kein Kalender verfügbar</p>}
-          {groupByDay(events ?? []).map(([day, list]) => (
-            <div key={day}>
-              <div className="mb-1 font-semibold">{day}</div>
-              <ul className="flex flex-col gap-1">
-                {list.map((e, i) => (
-                  <li key={i} className="flex gap-3 text-lg">
-                    <span className="w-14 shrink-0 tabular-nums text-muted-foreground">
-                      {e.allDay ? "ganzt." : timeFmt.format(new Date(e.start))}
-                    </span>
-                    <span>{e.title}</span>
-                  </li>
-                ))}
-              </ul>
+    <main className="grid h-dvh grid-rows-[auto_1fr_auto] gap-6 px-12 pt-8 pb-10">
+      <header className="flex items-end justify-between gap-8">
+        <Clock />
+        {weather && (
+          <div className="flex items-end gap-10">
+            <div className="flex items-center gap-4">
+              <WeatherIcon code={weather.current.weather_code} className="size-20" />
+              <div>
+                <div className="font-heading text-6xl font-medium leading-none">{Math.round(weather.current.temperature_2m)}°</div>
+                <div className="mt-1 text-xl text-muted-foreground">{weatherLabel(weather.current.weather_code)}</div>
+              </div>
             </div>
-          ))}
-        </CardContent>
-      </Card>
+            <ul className="flex gap-6 text-center">
+              {weather.daily.time.slice(1, 4).map((day, i) => (
+                <li key={day} className="flex flex-col items-center gap-1">
+                  <span className="text-lg text-muted-foreground">{shortDay.format(new Date(day))}</span>
+                  <WeatherIcon code={weather.daily.weather_code[i + 1]} className="size-9" />
+                  <span className="text-lg tabular-nums">
+                    {Math.round(weather.daily.temperature_2m_max[i + 1])}° <span className="text-muted-foreground">{Math.round(weather.daily.temperature_2m_min[i + 1])}°</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </header>
 
-      <section className="flex min-h-0 flex-col gap-4">
+      <div className="grid min-h-0 grid-cols-[1.3fr_1fr_1fr] gap-12 border-t border-border pt-6">
+        <section className="flex min-h-0 flex-col">
+          <h2 className="mb-3 font-heading text-3xl font-medium">Termine</h2>
+          <div className="flex min-h-0 flex-col gap-5 overflow-y-auto">
+            {events?.length === 0 && <p className="text-xl text-muted-foreground">Die nächsten 7 Tage sind frei.</p>}
+            {events === null && <p className="text-xl text-muted-foreground">Noch kein Kalender verbunden. Das geht am Handy.</p>}
+            {groupByDay(events ?? []).map(([day, list]) => (
+              <div key={day}>
+                <div className="mb-1 text-xl font-bold">{day}</div>
+                <ul className="flex flex-col gap-1">
+                  {list.map((e, i) => (
+                    <li key={i} className="flex gap-4 text-xl">
+                      <span className="w-16 shrink-0 tabular-nums text-muted-foreground">{e.allDay ? "ganztags" : timeFmt.format(new Date(e.start))}</span>
+                      <span>{e.title}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </section>
         <ListCard list="shopping" title="Einkauf" items={lists.shopping} />
         <ListCard list="todos" title="To-dos" items={lists.todos} />
-      </section>
+      </div>
+
+      <footer className="flex items-end justify-between">
+        <div className="flex flex-col">
+          <Buddy data={{ weather, events, lists }} />
+          {/* the shelf the sparrow sits on */}
+          <div className="h-3 w-[24rem] rounded-sm border-b-4 border-shelf-edge bg-shelf" />
+        </div>
+        <div className="mb-6">
+          <PairingCard pairedTick={pairedTick} />
+        </div>
+      </footer>
     </main>
   );
 }

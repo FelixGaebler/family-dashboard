@@ -15,3 +15,4 @@
 4. Phase 4 – MVP-Integrationen
 5. Phase 5 – Appliance-Integration
 6. Phase 6 – Erweiterungen
+   - [ ] Spatz reagiert auf Vorbeigehende (Kamera). Achtung: Surface-2-Kameras haben unter Linux laut Open-RT keinen Treiber → vorher prüfen; Alternative: USB-Webcam oder PIR-Sensor am USB.
