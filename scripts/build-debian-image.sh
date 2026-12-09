@@ -84,6 +84,8 @@ if [ -f build/.wifi.env ]; then
   chmod 600 $f; rm -f build/.wifi.env
 fi
 
+cp -a rootfs-overlay/. $R/   # versioned config files (thermal guard, ...)
+chroot $R systemctl enable daydock-thermal.service >/dev/null 2>&1
 chroot $R systemctl enable ssh-hostkeys.service systemd-resolved systemd-timesyncd NetworkManager avahi-daemon ssh >/dev/null 2>&1
 chroot $R apt-get clean
 

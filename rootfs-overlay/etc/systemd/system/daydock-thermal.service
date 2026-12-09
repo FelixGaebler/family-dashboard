@@ -1,0 +1,9 @@
+[Unit]
+Description=DayDock userspace CPU thermal guard (Surface 2)
+After=systemd-modules-load.service
+[Service]
+ExecStart=/usr/local/sbin/daydock-thermal
+Restart=always
+RestartSec=2
+[Install]
+WantedBy=multi-user.target

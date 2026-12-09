@@ -1,0 +1,17 @@
+#!/bin/bash
+# Userspace thermal guard: the kernel has no thermal zone for the Surface 2 NCT1008 sensor, so nothing throttles.
+# Measured (docs/hardware.md): 4-core full load plateaus at ~72 C @ 1.224 GHz, >78 C and rising @ 1.53 GHz,
+# power-off @ 1.91 GHz. Normal cap 1.224 GHz; step down on heat with hysteresis.
+H=$(dirname "$(grep -l '^nct1008$' /sys/class/hwmon/hwmon*/name)") || exit 1
+NORMAL=1224000; cur=0
+set_max(){ [ "$1" = "$cur" ] && return; for c in /sys/devices/system/cpu/cpu[0-9]*/cpufreq; do echo "$1" > "$c/scaling_max_freq"; done
+           echo "cpu ${t}C -> max ${1} kHz"; cur=$1; }
+while :; do
+  t=$(( $(cat "$H/temp2_input") / 1000 ))
+  if   (( t >= 82 )); then set_max 612000
+  elif (( t >= 76 )); then (( cur > 1020000 || cur == 0 )) && set_max 1020000
+  elif (( t <= 68 )); then set_max $NORMAL
+  elif (( cur == 0 )); then set_max $NORMAL
+  fi
+  sleep 3
+done
