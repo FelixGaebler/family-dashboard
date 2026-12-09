@@ -12,6 +12,6 @@ mkdir -p dist
 cd server
 go test ./...
 # CGO off: pure-Go SQLite, so cross-compiling needs no ARM toolchain. -trimpath for reproducible builds.
-CGO_ENABLED=0 GOOS=linux GOARCH=arm GOARM=7 go build -trimpath -ldflags="-s -w" -o ../dist/daydock-linux-armv7 .
+CGO_ENABLED=0 GOOS=linux GOARCH=arm GOARM=7 go build -trimpath -ldflags="-s -w -X main.version=${VERSION:-dev}" -o ../dist/daydock-linux-armv7 .
 CGO_ENABLED=0 go build -trimpath -o "../dist/daydock-$(go env GOOS)-$(go env GOARCH)" .
 ls -lh ../dist

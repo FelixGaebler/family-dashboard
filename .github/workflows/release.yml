@@ -1,0 +1,46 @@
+# Builds the app from a pushed tag vX.Y on main and publishes a signed release the devices install (ADR 0004).
+name: release
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check tag
+        run: |
+          V="${GITHUB_REF_NAME#v}"
+          [[ "$V" =~ ^[0-9]+\.[0-9]+$ ]] || { echo "Tag muss vX.Y sein"; exit 1; }
+          # only code that is on main reaches the devices
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "Tag liegt nicht auf main"; exit 1; }
+          echo "V=$V" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: server/go.mod
+      - uses: oven-sh/setup-bun@v2
+
+      - name: Test + build
+        run: VERSION="$V" ./scripts/build-app.sh
+
+      - name: Sign + publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SIGNING_KEY: ${{ secrets.DAYDOCK_SIGNING_KEY }}
+        run: |
+          cp dist/daydock-linux-armv7 .
+          SHA=$(sha256sum daydock-linux-armv7 | cut -d' ' -f1)
+          echo "{\"version\":\"$V\",\"url\":\"https://github.com/$GITHUB_REPOSITORY/releases/download/v$V/daydock-linux-armv7\",\"sha256\":\"$SHA\"}" > manifest.json
+          umask 077; printf '%s\n' "$SIGNING_KEY" > key.pem
+          openssl pkeyutl -sign -inkey key.pem -rawin -in manifest.json -out manifest.sig
+          rm -f key.pem
+          cat manifest.json
+          gh release create "v$V" daydock-linux-armv7 manifest.json manifest.sig --title "$V" --notes "DayDock $V (gebaut aus $GITHUB_SHA)"

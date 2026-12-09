@@ -22,6 +22,9 @@ import (
 //go:embed all:web
 var webFS embed.FS
 
+// version is set at build time (-ldflags "-X main.version=X.Y"); shown in the admin UI and used by the updater.
+var version = "dev"
+
 func env(k, def string) string {
 	if v := os.Getenv(k); v != "" {
 		return v
@@ -64,6 +67,7 @@ func main() {
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) { io.WriteString(w, "ok") })
+	mux.HandleFunc("GET /api/version", func(w http.ResponseWriter, r *http.Request) { reply(w, map[string]string{"version": version}, nil) })
 	mux.HandleFunc("GET /api/weather", weather.serve)
 	mux.HandleFunc("GET /api/calendar", calendar.serve)
 	mux.HandleFunc("GET /api/lists", func(w http.ResponseWriter, r *http.Request) {
@@ -102,7 +106,7 @@ func main() {
 		mux.Handle("/", http.FileServerFS(static))
 	}
 
-	slog.Info("listening", "addr", *addr)
+	slog.Info("listening", "addr", *addr, "version", version)
 	srv := &http.Server{Addr: *addr, Handler: guard(mux), ReadHeaderTimeout: 10 * time.Second}
 	fatal("server", srv.ListenAndServe())
 }

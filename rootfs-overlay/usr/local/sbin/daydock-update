@@ -1,0 +1,60 @@
+#!/bin/bash
+# DayDock app updater (ADR 0004). Run by daydock-update.timer (daily 03:00-04:00) or manually.
+# 1. fetch manifest.json + manifest.sig from the latest GitHub release, verify the Ed25519 signature
+# 2. accept only a higher, never-failed version; download, verify sha256
+# 3. switch /usr/local/bin/daydock (symlink) atomically, restart app, wait for /healthz
+# 4. unhealthy within 60 s -> roll back to the previous binary and blacklist that version
+set -euo pipefail
+CONF=${DAYDOCK_UPDATE_CONF:-/etc/daydock/update.conf}   # override only for scripts/test-updater.sh
+STATE=/var/lib/daydock-update; BIN=/usr/local/bin/daydock
+[ -f "$CONF" ] && . "$CONF"
+PUB=${UPDATE_PUBKEY:-/etc/daydock/update.pub}
+: "${UPDATE_URL:?UPDATE_URL missing in $CONF}"   # e.g. https://github.com/OWNER/REPO/releases/latest/download
+mkdir -p "$STATE/releases"; touch "$STATE/blacklist"
+tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+log(){ echo "daydock-update: $*"; }
+
+curl -fsSL --max-time 60 -o "$tmp/manifest.json" "$UPDATE_URL/manifest.json"
+curl -fsSL --max-time 60 -o "$tmp/manifest.sig"  "$UPDATE_URL/manifest.sig"
+openssl pkeyutl -verify -pubin -inkey "$PUB" -rawin -in "$tmp/manifest.json" -sigfile "$tmp/manifest.sig" >/dev/null \
+  || { log "SIGNATURE INVALID, refusing"; exit 1; }
+
+field(){ sed -nE "s/.*\"$1\" *: *\"([^\"]*)\".*/\1/p" "$tmp/manifest.json"; }
+V=$(field version); URL=$(field url); SHA=$(field sha256)
+[[ $V =~ ^[0-9]+\.[0-9]+$ ]] && [[ $SHA =~ ^[0-9a-f]{64}$ ]] && [[ $URL =~ ^(https|file):// ]] || { log "malformed manifest"; exit 1; }
+CUR=$(cat "$STATE/current" 2>/dev/null || echo 0.0)
+grep -qx "$V" "$STATE/blacklist" && { log "$V is blacklisted (failed before)"; exit 0; }
+[ "$V" = "$CUR" ] && { log "up to date ($CUR)"; exit 0; }
+[ "$(printf '%s\n%s\n' "$CUR" "$V" | sort -V | tail -1)" = "$V" ] || { log "remote $V older than $CUR, ignoring"; exit 0; }
+
+log "installing $V (current $CUR)"
+curl -fsSL --max-time 600 -o "$tmp/daydock" "$URL"
+echo "$SHA  $tmp/daydock" | sha256sum -c --quiet - || { log "sha256 mismatch"; exit 1; }
+install -D -m 755 "$tmp/daydock" "$STATE/releases/$V/daydock"
+
+# first run: a manually deployed regular file becomes release "manual" so we can roll back to it
+if [ -f "$BIN" ] && [ ! -L "$BIN" ]; then install -D -m 755 "$BIN" "$STATE/releases/manual/daydock"; ln -sfn "$STATE/releases/manual/daydock" "$BIN"; fi
+PREV=$(readlink -f "$BIN" 2>/dev/null || true)
+swap(){ ln -sfn "$1" "$BIN.new" && mv -T "$BIN.new" "$BIN"; }
+healthy(){ curl -fs --max-time 2 -H 'Host: localhost' http://127.0.0.1:8080/healthz | grep -q '^ok'; }
+
+swap "$STATE/releases/$V/daydock"
+systemctl restart daydock-app
+for _ in $(seq 30); do
+  if healthy; then
+    echo "$V" > "$STATE/current"; log "$V healthy"
+    systemctl restart daydock-kiosk   # reload the embedded web UI
+    # keep current + previous release only
+    for d in "$STATE"/releases/*; do [ "$d/daydock" = "$STATE/releases/$V/daydock" ] || [ "$d/daydock" = "$PREV" ] || rm -rf "$d"; done
+    exit 0
+  fi
+  sleep 2
+done
+
+log "$V UNHEALTHY, rolling back to $PREV"
+echo "$V" >> "$STATE/blacklist"
+[ -n "$PREV" ] && swap "$PREV"
+systemctl reset-failed daydock-app || true   # the crash-looping version has hit systemd's start limit
+systemctl restart daydock-app || true
+for _ in $(seq 15); do healthy && { log "rollback healthy"; exit 1; }; sleep 2; done
+log "ROLLBACK ALSO UNHEALTHY"; exit 2
