@@ -7,6 +7,7 @@
    - [x] Secure Boot deaktivieren (Golden Keys + Yahallo, 2026-12-09)
    - [x] Debian-13-Image bauen, vom USB booten
    - [x] Abnahmetest (docs/hardware.md)
+   - [~] WLAN am Display einrichten/wechseln (Touch + Bildschirmtastatur, öffnet sich ohne Internet) – gebaut, **auf dem Gerät noch nicht getestet**
    - [~] Appliance-Modus: Kiosk, Thermik, Watchdog, signierte Updates (ADR 0004) erledigt; Display-Nachtmodus offen
    - [ ] Evaluierung PayloadLoader→U-Boot (Performance)
    - [x] eMMC-Installation (2026-12-09, Windows entfernt)

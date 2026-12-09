@@ -18,3 +18,9 @@
   zwischen Clients nur teilweise). Bewusst akzeptiert für Local-First; HTTPS im LAN (eigene CA oder Domain) später.
   Ohne HTTPS auch kein Service Worker → „PWA“ = Home-Bildschirm-Verknüpfung (iOS: Standalone), kein Offline-Cache.
 - Offen: Handys entkoppeln (Sitzungen widerrufen), Werksreset.
+
+## WLAN-Einrichtung am Display (2026-12-09)
+- `/api/wifi` (Scan/Status) und `/api/wifi/connect` nur vom Gerät selbst (Loopback). Wer vor dem Display steht, darf das WLAN wechseln (wie am Router).
+- Die App (DynamicUser) bekommt über die Gruppe `netdev` per polkit (`rootfs-overlay/etc/polkit-1/rules.d/50-daydock-wifi.rules`)
+  nur Scan/Verbinden/WLAN-Profile von NetworkManager, kein root. Passwort wird nie geloggt.
+- shortcut: Passwort geht als nmcli-Argument (kurz in /proc sichtbar); vertretbar auf dem Ein-Benutzer-Gerät.

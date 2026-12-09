@@ -1,0 +1,13 @@
+// DayDock app (DynamicUser, supplementary group netdev) may scan and join Wi-Fi networks via NetworkManager.
+// Nothing else: no other polkit actions, no root. The API that uses this is reachable from the device's own browser only.
+polkit.addRule(function (action, subject) {
+  var allowed = [
+    "org.freedesktop.NetworkManager.wifi.scan",
+    "org.freedesktop.NetworkManager.network-control",
+    "org.freedesktop.NetworkManager.settings.modify.system",
+    "org.freedesktop.NetworkManager.enable-disable-wifi"
+  ];
+  if (subject.isInGroup("netdev") && allowed.indexOf(action.id) >= 0) {
+    return polkit.Result.YES;
+  }
+});

@@ -10,6 +10,7 @@ import { Clock } from "./clock";
 import { ListCard } from "./list-card";
 import { PairingCard } from "./pairing-card";
 import { WeatherIcon } from "./weather-icon";
+import { WifiPanel } from "./wifi-panel";
 
 const tz = "Europe/Berlin";
 const dayKey = new Intl.DateTimeFormat("sv-SE", { timeZone: tz });
@@ -153,7 +154,8 @@ export default function Dashboard() {
           <div className="h-3 w-[34rem] rounded-sm border-b-4 border-shelf-edge bg-shelf" />
           {(s?.kind === "silvester" || s?.kind === "newyear") && <Fireworks className="absolute bottom-24 left-[36rem] h-56 w-auto" />}
         </div>
-        <div className="mb-6">
+        <div className="mb-6 flex items-center gap-2">
+          <WifiPanel />
           <PairingCard pairedTick={pairedTick} />
         </div>
       </footer>

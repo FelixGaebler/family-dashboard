@@ -191,6 +191,29 @@ func (a *app) routes() *http.ServeMux {
 		reply(w, map[string]any{"previewDate": body.Date, "until": time.Now().Add(previewTTL)}, nil)
 	}))
 
+	// Wi-Fi setup: only on the device itself (physical access = may change the network, like on a router).
+	mux.HandleFunc("GET /api/wifi", only(isKiosk, func(w http.ResponseWriter, r *http.Request) {
+		st, err := wifiStatus(r.Context())
+		if err != nil {
+			slog.Warn("wifi scan failed", "err", err)
+		}
+		reply(w, st, nil) // partial status (connectivity) is still useful when the scan fails
+	}))
+	mux.HandleFunc("POST /api/wifi/connect", only(isKiosk, func(w http.ResponseWriter, r *http.Request) {
+		var body struct{ SSID, Password string }
+		if err := json.NewDecoder(io.LimitReader(r.Body, 1024)).Decode(&body); err != nil || !validWifiInput(body.SSID, body.Password) {
+			http.Error(w, "invalid", http.StatusBadRequest)
+			return
+		}
+		err := connectWifi(r.Context(), body.SSID, body.Password)
+		code := map[error]string{nil: "ok", errWrongPassword: "wrong_password", errNotFound: "not_found"}[err]
+		if code == "" {
+			slog.Error("wifi connect failed", "err", err) // never log the password
+			code = "failed"
+		}
+		reply(w, map[string]string{"result": code}, nil)
+	}))
+
 	// Pairing: code + QR only for the display itself.
 	mux.HandleFunc("GET /api/pairing", only(isKiosk, func(w http.ResponseWriter, r *http.Request) {
 		code, exp := a.pair.current(time.Now())
