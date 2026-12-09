@@ -45,5 +45,5 @@ Keine 3D-GPU-Beschleunigung → Software-Rendering; 1080p kostet ~2× so viel wi
 | Arbeitsspeicher | ✅ 1,9 GB; Leerlauf 136 MB belegt; mit Chromium-Kiosk 419 MB |
 | Browser | ✅ Chromium 156 (Debian) unter cage (wlroots **pixman**-Renderer nötig, sonst hängt cage). Testseite: 24 FPS Vollbild-Animation, CPU 48 % (4 Kerne), 54 °C; Kaltstart-Ladezeit ~11 s. `--force-device-scale-factor` bricht unter Wayland (nur Ausschnitt sichtbar), `--disable-gpu` crasht (SIGABRT) → beides nicht verwenden. |
 | ARMv7-Binaries | ✅ armhf ELF, NEON/VFPv4/IDIV |
-| Neustart | ⏳ offen |
+| Neustart | ❌ `systemctl reboot` fährt sauber herunter (Sync ok), dann **schaltet sich das Gerät aus statt neu zu starten**; auch der Hardware-Watchdog (RebootWatchdogSec=60s) startet es nicht wieder. Nach manuellem Einschalten (+ Lautstärke leiser) kommt alles korrekt hoch (WLAN, SSH, Thermal-Guard, Audio-State). Ideen: RTC-Weckalarm (Palmas-RTC, `rtcwake -m off`) als Ersatz-Reboot; Bootdateien auf eMMC-ESP, damit ohne Taste Linux startet. |
 
