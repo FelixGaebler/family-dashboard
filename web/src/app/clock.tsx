@@ -14,10 +14,15 @@ export function Clock() {
   }, []);
   return (
     <div className="flex items-end gap-8">
-      <div suppressHydrationWarning className="font-heading text-[9rem] font-semibold leading-[0.85] tabular-nums tracking-tight">
-        {time.format(now)}
+      {/* Fraunces has no tabular figures: fixed-width cells keep the clock (and the date beside it) from shifting */}
+      <div suppressHydrationWarning className="flex font-heading text-[9rem] font-semibold leading-[0.85] tracking-tight">
+        {[...time.format(now)].map((ch, i) => (
+          <span key={i} className={`inline-block text-center ${ch === ":" ? "w-[0.27em]" : "w-[0.56em]"}`}>
+            {ch}
+          </span>
+        ))}
       </div>
-      <div suppressHydrationWarning className="pb-2 font-heading text-4xl font-normal">
+      <div suppressHydrationWarning className="whitespace-nowrap pb-2 font-heading text-4xl font-normal">
         {date.format(now)}
       </div>
     </div>

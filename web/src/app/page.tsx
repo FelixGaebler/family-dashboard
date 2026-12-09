@@ -93,7 +93,7 @@ export default function Dashboard() {
                 <li key={day} className="flex flex-col items-center gap-1">
                   <span className="text-lg text-muted-foreground">{shortDay.format(new Date(day))}</span>
                   <WeatherIcon code={weather.daily.weather_code[i + 1]} className="size-9" />
-                  <span className="text-lg tabular-nums">
+                  <span className="whitespace-nowrap text-lg tabular-nums">
                     {Math.round(weather.daily.temperature_2m_max[i + 1])}° <span className="text-muted-foreground">{Math.round(weather.daily.temperature_2m_min[i + 1])}°</span>
                   </span>
                 </li>

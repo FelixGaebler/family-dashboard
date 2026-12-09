@@ -88,7 +88,8 @@ func TestPairingFlow(t *testing.T) {
 	}
 	expect(do(t, h, "POST", "/api/lists/todos", phone, `{"text":"x"}`), 401, "unpaired phone adds")
 	expect(do(t, h, "GET", "/api/pairing", phone, ""), 401, "phone reads pairing code")
-	expect(do(t, h, "GET", "/api/pairing/qr.png", kiosk, ""), 200, "kiosk QR")
+	expect(do(t, h, "GET", "/api/pairing/qr", kiosk, ""), 200, "kiosk QR")
+	expect(do(t, h, "GET", "/api/pairing/qr", phone, ""), 401, "phone QR")
 
 	var p struct{ URL string }
 	json.Unmarshal(do(t, h, "GET", "/api/pairing", kiosk, "").Body.Bytes(), &p)

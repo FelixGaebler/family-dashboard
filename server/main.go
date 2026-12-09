@@ -161,16 +161,27 @@ func (a *app) routes() *http.ServeMux {
 		code, exp := a.pair.current(time.Now())
 		reply(w, map[string]any{"url": a.pairURL(r, code), "expires": exp, "paired": countSessions(db)}, nil)
 	}))
-	mux.HandleFunc("GET /api/pairing/qr.png", only(isKiosk, func(w http.ResponseWriter, r *http.Request) {
+	// QR as a module matrix: the display draws it in its own theme colours on a transparent background.
+	mux.HandleFunc("GET /api/pairing/qr", only(isKiosk, func(w http.ResponseWriter, r *http.Request) {
 		code, _ := a.pair.current(time.Now())
 		c, err := qr.Encode(a.pairURL(r, code), qr.M)
 		if err != nil {
 			reply(w, nil, err)
 			return
 		}
-		w.Header().Set("Content-Type", "image/png")
+		rows := make([]string, c.Size)
+		for y := range rows {
+			b := make([]byte, c.Size)
+			for x := range b {
+				b[x] = '0'
+				if c.Black(x, y) {
+					b[x] = '1'
+				}
+			}
+			rows[y] = string(b)
+		}
 		w.Header().Set("Cache-Control", "no-store")
-		w.Write(c.PNG())
+		reply(w, map[string]any{"rows": rows}, nil)
 	}))
 	mux.HandleFunc("POST /api/pair", func(w http.ResponseWriter, r *http.Request) {
 		var body struct{ Code string }
