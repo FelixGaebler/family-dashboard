@@ -9,7 +9,8 @@ const SLOT_MIN = 10; // a new line every 10 minutes ...
 const TALK_MIN = 2; // ... shown for 2 minutes, then the bubble disappears again
 
 // The sparrow on the shelf. Speaks now and then, sleeps at night, a tap makes it say the next line.
-export function Buddy({ data }: { data: Omit<SayInput, "now"> }) {
+// `dateOverride` (preview via ?date=) changes what is said, the 10-minute rhythm keeps using the real clock.
+export function Buddy({ data, dateOverride }: { data: Omit<SayInput, "now">; dateOverride?: Date | null }) {
   const [now, setNow] = useState(() => new Date());
   const [tap, setTap] = useState<{ at: number; n: number }>({ at: 0, n: 0 });
   useEffect(() => {
@@ -21,26 +22,29 @@ export function Buddy({ data }: { data: Omit<SayInput, "now"> }) {
   const tapped = now.getTime() - tap.at < 60_000;
   const night = isNight(now);
   const talking = tapped || (!night && minutes % SLOT_MIN < TALK_MIN);
-  const lines = sayings({ ...data, now });
+  const lines = sayings({ ...data, now: dateOverride ?? now });
   const line = lines[(Math.floor(minutes / SLOT_MIN) + tap.n) % lines.length];
 
+  // The bubble floats above the sparrow so it never collides with the seasonal props on the shelf.
   return (
-    <Button
-      variant="ghost"
-      className="h-auto items-end justify-start self-start gap-5 whitespace-normal p-0 text-left hover:bg-transparent"
-      onClick={() => {
-        const t = Date.now();
-        setNow(new Date(t));
-        setTap((p) => ({ at: t, n: p.n + 1 }));
-      }}
-      aria-label="Spatz antippen"
-    >
-      <Sparrow pose={talking ? "talk" : night ? "sleep" : "idle"} className="relative top-1 size-40 shrink-0" />
+    <div className="relative">
+      <Button
+        variant="ghost"
+        className="h-auto justify-start p-0 hover:bg-transparent"
+        onClick={() => {
+          const t = Date.now();
+          setNow(new Date(t));
+          setTap((p) => ({ at: t, n: p.n + 1 }));
+        }}
+        aria-label="Spatz antippen"
+      >
+        <Sparrow pose={talking ? "talk" : night ? "sleep" : "idle"} className="relative top-1 size-40 shrink-0" />
+      </Button>
       {talking && line && (
-        <p className="bubble relative mb-10 max-w-[30rem] rounded-2xl bg-card px-7 py-5 font-heading text-3xl leading-snug text-card-foreground">
+        <p className="bubble absolute bottom-[11rem] left-[7.5rem] w-max max-w-[30rem] rounded-2xl bg-card px-7 py-5 font-heading text-3xl leading-snug text-card-foreground">
           {line}
         </p>
       )}
-    </Button>
+    </div>
   );
 }

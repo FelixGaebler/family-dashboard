@@ -150,13 +150,13 @@
 /* Fraunces at its softest: round, friendly numerals and headings instead of a sharp display serif */
 .font-heading { font-variation-settings: "SOFT" 100, "WONK" 0; }
 
-/* speech bubble tail pointing down-left to the sparrow */
+/* speech bubble tail pointing down-left to the sparrow below */
 .bubble::after {
   content: "";
   position: absolute;
-  left: -14px;
-  bottom: 18px;
-  border-width: 10px 16px 10px 0;
+  left: 28px;
+  bottom: -16px;
+  border-width: 16px 18px 0 0;
   border-style: solid;
-  border-color: transparent var(--card) transparent transparent;
+  border-color: var(--card) transparent transparent transparent;
 }

@@ -3,7 +3,9 @@
 import { useEffect, useState } from "react";
 import { get, type CalendarEvent, type Lists } from "@/lib/api";
 import { weatherLabel, type Weather } from "@/lib/weather";
+import { previewDate, season } from "@/lib/season";
 import { Buddy } from "./buddy";
+import { Decor, Fireworks } from "./decor";
 import { Clock } from "./clock";
 import { ListCard } from "./list-card";
 import { PairingCard } from "./pairing-card";
@@ -37,6 +39,10 @@ export default function Dashboard() {
   const [events, setEvents] = useState<CalendarEvent[] | null>(null);
   const [lists, setLists] = useState<Lists>({ shopping: [], todos: [] });
   const [pairedTick, setPairedTick] = useState(0);
+  // ?date=YYYY-MM-DD previews the seasonal decoration; the day is re-evaluated with the 5-minute data refresh
+  const [day, setDay] = useState<Date | null>(null);
+  const preview = typeof location === "undefined" ? null : previewDate(location.search);
+  const s = season(preview ?? day ?? new Date());
 
   useEffect(() => {
     // Keep the last good data on failure (offline: show what we had).
@@ -51,7 +57,10 @@ export default function Dashboard() {
     loadLists();
     loadRemote();
     loadTheme();
-    const timer = setInterval(loadRemote, 300_000);
+    const timer = setInterval(() => {
+      loadRemote();
+      setDay(new Date());
+    }, 300_000);
     const themeTimer = setInterval(loadTheme, 60_000);
     // EventSource reconnects by itself; refetch lists on reconnect too, we may have missed events.
     const stream = new EventSource("/api/stream");
@@ -129,10 +138,14 @@ export default function Dashboard() {
       </div>
 
       <footer className="flex items-end justify-between">
-        <div className="flex flex-col">
-          <Buddy data={{ weather, events, lists }} />
-          {/* the shelf the sparrow sits on */}
-          <div className="h-3 w-[24rem] rounded-sm border-b-4 border-shelf-edge bg-shelf" />
+        <div className="relative flex flex-col">
+          <div className="flex items-end gap-12 pl-2">
+            <Buddy data={{ weather, events, lists }} dateOverride={preview} />
+            <Decor season={s} />
+          </div>
+          {/* the shelf the sparrow (and the seasonal props) stand on */}
+          <div className="h-3 w-[34rem] rounded-sm border-b-4 border-shelf-edge bg-shelf" />
+          {(s?.kind === "silvester" || s?.kind === "newyear") && <Fireworks className="absolute bottom-24 left-[36rem] h-56 w-auto" />}
         </div>
         <div className="mb-6">
           <PairingCard pairedTick={pairedTick} />

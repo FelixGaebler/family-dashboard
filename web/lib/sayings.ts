@@ -1,5 +1,6 @@
 // What the sparrow on the display says. Pure function of the dashboard data, no network, no AI.
 import type { CalendarEvent, Lists } from "./api";
+import { season } from "./season";
 import type { Weather } from "./weather";
 
 const hm = new Intl.DateTimeFormat("de-DE", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin" });
@@ -35,6 +36,28 @@ function weatherLine(w: Weather): string | null {
   return null;
 }
 
+function holidayLine(now: Date): string | null {
+  const s = season(now);
+  const md = dayKey(now).slice(5);
+  const sunday = new Intl.DateTimeFormat("de-DE", { weekday: "long", timeZone: "Europe/Berlin" }).format(now) === "Sonntag";
+  switch (s?.kind) {
+    case "advent":
+      if (sunday) return `Schönen ${s.candles}. Advent!`;
+      return s.candles === 1 ? "Die erste Kerze am Adventskranz brennt schon." : `Schon ${s.candles} Kerzen brennen am Adventskranz.`;
+    case "xmas":
+      if (md === "12-24") return "Heute ist Heiligabend. Frohe Weihnachten!";
+      if (s.brown === 0) return "Frohe Weihnachten!";
+      return s.brown < 1 ? "Der Baum nadelt schon ganz schön." : "Der Baum ist hinüber. Zeit, ihn rauszubringen?";
+    case "silvester":
+      return "Guten Rutsch ins neue Jahr!";
+    case "newyear":
+      return "Frohes neues Jahr!";
+    case "easter":
+      return "Frohe Ostern! Hast du alle Eier gefunden?";
+  }
+  return null;
+}
+
 /** Candidates in priority order: an imminent appointment always comes first. */
 export function sayings({ now, weather, events, lists }: SayInput): string[] {
   const out: string[] = [];
@@ -44,6 +67,8 @@ export function sayings({ now, weather, events, lists }: SayInput): string[] {
   const soon = upcoming.find((e) => new Date(e.start).getTime() - now.getTime() <= 3 * 3_600_000);
   if (soon) out.push(`Gleich um ${hm.format(new Date(soon.start))}: ${soon.title}.`);
 
+  const h = holidayLine(now);
+  if (h) out.push(h);
   out.push(greeting(hourOf(now)));
   const w = weather && weatherLine(weather);
   if (w) out.push(w);
