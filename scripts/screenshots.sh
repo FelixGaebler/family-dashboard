@@ -8,6 +8,9 @@ mkdir -p build/shots
 (cd server && CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -ldflags="-X main.version=preview" -o ../build/shots/daydock .)
 docker run --rm -v "$PWD":/w -w /w node:22-bookworm-slim bash -euc '
   apt-get update -qq >/dev/null && apt-get install -y -qq chromium curl >/dev/null 2>&1
+  # fake NetworkManager for the Wi-Fi setup screen
+  printf "%s\n" "#!/bin/sh" "case \"\$*\" in *connectivity*) echo full;; *\"wifi list\"*) printf \"*:FRITZ!Box 7590 HS:82:WPA2\\n :Nachbar-WLAN:58:WPA2\\n :Telekom_FON:41:\\n :Gast-Netz:24:WPA2 WPA3\\n\";; esac" > /usr/local/bin/nmcli
+  chmod +x /usr/local/bin/nmcli
   T=$(date +%Y%m%d); M=$(date -d tomorrow +%Y%m%d)
   printf "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//t//EN\r\nBEGIN:VEVENT\r\nUID:1\r\nDTSTART;TZID=Europe/Berlin:${T}T150000\r\nDTEND;TZID=Europe/Berlin:${T}T160000\r\nSUMMARY:Kaffee bei Inge\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:2\r\nDTSTART;TZID=Europe/Berlin:${M}T101500\r\nDTEND;TZID=Europe/Berlin:${M}T110000\r\nSUMMARY:Zahnarzt Dr. Behrens\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n" > /tmp/cal.ics
   node -e "require(\"http\").createServer((q,r)=>r.end(require(\"fs\").readFileSync(\"/tmp/cal.ics\"))).listen(8091)" &

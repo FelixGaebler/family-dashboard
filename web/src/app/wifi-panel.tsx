@@ -95,8 +95,9 @@ export function WifiPanel() {
       <div className="flex items-start justify-between gap-8">
         <div>
           <h1 className="font-heading text-5xl">WLAN einrichten</h1>
-          <p className="mt-2 text-2xl text-muted-foreground">
-            {status?.ssid ? `Verbunden mit „${status.ssid}“${online(status) ? "" : " – aber ohne Internet"}` : "Nicht verbunden"}
+          {/* progress/result messages live up here: below the keyboard they would be off screen */}
+          <p role="status" className={`mt-2 text-2xl ${note ? "font-bold text-foreground" : "text-muted-foreground"}`}>
+            {note || (status?.ssid ? `Verbunden mit „${status.ssid}“${online(status) ? "" : " – aber ohne Internet"}` : "Nicht verbunden")}
           </p>
         </div>
         <Button variant="outline" className="h-16 px-8 text-2xl" onClick={close} disabled={busy}>
@@ -152,7 +153,6 @@ export function WifiPanel() {
           </div>
         </div>
       )}
-      <p role="status" className="min-h-9 text-2xl">{note}</p>
     </div>
   );
 }
