@@ -1,12 +1,14 @@
 package main
 
 import (
+	"database/sql"
 	"embed"
 	"encoding/json"
 	"flag"
 	"io"
 	"io/fs"
 	"log/slog"
+	"mime"
 	"net"
 	"net/http"
 	"net/http/httputil"
@@ -17,6 +19,8 @@ import (
 	"sync"
 	"time"
 	"unicode/utf8"
+
+	"rsc.io/qr"
 )
 
 //go:embed all:web
@@ -51,30 +55,61 @@ func main() {
 	}
 
 	client := &http.Client{Timeout: 15 * time.Second}
-	var calURLs []string
-	for _, u := range strings.Split(os.Getenv("CALENDAR_URLS"), ",") {
-		if u = strings.TrimSpace(u); u != "" {
-			calURLs = append(calURLs, u)
-		}
+	settings, err := loadSettings(db)
+	if err != nil {
+		fatal("settings", err)
 	}
-	weather := &cached{ttl: 15 * time.Minute, load: func() (any, error) {
+	a := &app{db: db, settings: settings, loc: loc, hub: &hub{subs: map[chan string]bool{}}, pair: &pairing{}}
+	a.weather = &cached{ttl: 15 * time.Minute, load: func() (any, error) {
 		return fetchWeather(client, os.Getenv("WEATHER_LAT"), os.Getenv("WEATHER_LON"))
 	}}
-	calendar := &cached{ttl: 5 * time.Minute, load: func() (any, error) {
-		return fetchCalendars(client, calURLs, loc)
+	a.calendar = &cached{ttl: 5 * time.Minute, load: func() (any, error) {
+		return fetchCalendars(client, a.settings.get().CalendarURLs, loc)
 	}}
-	hub := &hub{subs: map[chan string]bool{}}
+	mux := a.routes()
 
+	if *devProxy != "" {
+		target, err := url.Parse(*devProxy)
+		if err != nil {
+			fatal("dev-proxy", err)
+		}
+		mux.Handle("/", httputil.NewSingleHostReverseProxy(target))
+	} else {
+		mime.AddExtensionType(".webmanifest", "application/manifest+json")
+		static, _ := fs.Sub(webFS, "web")
+		mux.Handle("/", http.FileServerFS(static))
+	}
+
+	slog.Info("listening", "addr", *addr, "version", version)
+	srv := &http.Server{Addr: *addr, Handler: guard(mux), ReadHeaderTimeout: 10 * time.Second}
+	fatal("server", srv.ListenAndServe())
+}
+
+type app struct {
+	db                *sql.DB
+	settings          *settingsStore
+	loc               *time.Location
+	hub               *hub
+	pair              *pairing
+	weather, calendar *cached
+}
+
+func (a *app) paired(r *http.Request) bool        { return validSession(a.db, r) }
+func (a *app) pairedOrKiosk(r *http.Request) bool { return isKiosk(r) || validSession(a.db, r) }
+
+// routes: reading is open in the LAN; the display (kiosk) may only tick items off; everything else needs a paired phone.
+func (a *app) routes() *http.ServeMux {
+	db, hub := a.db, a.hub
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) { io.WriteString(w, "ok") })
 	mux.HandleFunc("GET /api/version", func(w http.ResponseWriter, r *http.Request) { reply(w, map[string]string{"version": version}, nil) })
-	mux.HandleFunc("GET /api/weather", weather.serve)
-	mux.HandleFunc("GET /api/calendar", calendar.serve)
+	mux.HandleFunc("GET /api/weather", a.weather.serve)
+	mux.HandleFunc("GET /api/calendar", a.calendar.serve)
 	mux.HandleFunc("GET /api/lists", func(w http.ResponseWriter, r *http.Request) {
 		l, err := readLists(db)
 		reply(w, l, err)
 	})
-	mux.HandleFunc("POST /api/lists/{list}", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("POST /api/lists/{list}", only(a.paired, func(w http.ResponseWriter, r *http.Request) {
 		var body struct{ Text string }
 		if err := json.NewDecoder(io.LimitReader(r.Body, 4096)).Decode(&body); err != nil {
 			http.Error(w, "bad json", http.StatusBadRequest)
@@ -86,29 +121,87 @@ func main() {
 			return
 		}
 		mutate(w, hub, addItem(db, r.PathValue("list"), text))
-	})
-	mux.HandleFunc("POST /api/lists/{list}/{id}/toggle", func(w http.ResponseWriter, r *http.Request) {
+	}))
+	mux.HandleFunc("POST /api/lists/{list}/{id}/toggle", only(a.pairedOrKiosk, func(w http.ResponseWriter, r *http.Request) {
 		mutate(w, hub, toggleItem(db, r.PathValue("list"), r.PathValue("id")))
-	})
-	mux.HandleFunc("POST /api/lists/{list}/clear-done", func(w http.ResponseWriter, r *http.Request) {
+	}))
+	mux.HandleFunc("POST /api/lists/{list}/{id}/delete", only(a.paired, func(w http.ResponseWriter, r *http.Request) {
+		mutate(w, hub, deleteItem(db, r.PathValue("list"), r.PathValue("id")))
+	}))
+	mux.HandleFunc("POST /api/lists/{list}/clear-done", only(a.paired, func(w http.ResponseWriter, r *http.Request) {
 		mutate(w, hub, clearDone(db, r.PathValue("list")))
-	})
+	}))
 	mux.HandleFunc("GET /api/stream", hub.serve)
 
-	if *devProxy != "" {
-		target, err := url.Parse(*devProxy)
-		if err != nil {
-			fatal("dev-proxy", err)
+	// Display theme: public, without calendar URLs (those contain secret tokens).
+	mux.HandleFunc("GET /api/settings", func(w http.ResponseWriter, r *http.Request) {
+		t := a.settings.get().Theme
+		reply(w, map[string]any{"theme": t, "dark": t.isDark(time.Now().In(a.loc))}, nil)
+	})
+	mux.HandleFunc("GET /api/admin/settings", only(a.paired, func(w http.ResponseWriter, r *http.Request) {
+		reply(w, a.settings.get(), nil)
+	}))
+	mux.HandleFunc("PUT /api/admin/settings", only(a.paired, func(w http.ResponseWriter, r *http.Request) {
+		var s Settings
+		if err := json.NewDecoder(io.LimitReader(r.Body, 64<<10)).Decode(&s); err != nil {
+			http.Error(w, "bad json", http.StatusBadRequest)
+			return
 		}
-		mux.Handle("/", httputil.NewSingleHostReverseProxy(target))
-	} else {
-		static, _ := fs.Sub(webFS, "web")
-		mux.Handle("/", http.FileServerFS(static))
-	}
+		if err := a.settings.set(s); err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		a.calendar.reset()
+		hub.publish("settings")
+		reply(w, a.settings.get(), nil)
+	}))
 
-	slog.Info("listening", "addr", *addr, "version", version)
-	srv := &http.Server{Addr: *addr, Handler: guard(mux), ReadHeaderTimeout: 10 * time.Second}
-	fatal("server", srv.ListenAndServe())
+	// Pairing: code + QR only for the display itself.
+	mux.HandleFunc("GET /api/pairing", only(isKiosk, func(w http.ResponseWriter, r *http.Request) {
+		code, exp := a.pair.current(time.Now())
+		reply(w, map[string]any{"url": a.pairURL(r, code), "expires": exp, "paired": countSessions(db)}, nil)
+	}))
+	mux.HandleFunc("GET /api/pairing/qr.png", only(isKiosk, func(w http.ResponseWriter, r *http.Request) {
+		code, _ := a.pair.current(time.Now())
+		c, err := qr.Encode(a.pairURL(r, code), qr.M)
+		if err != nil {
+			reply(w, nil, err)
+			return
+		}
+		w.Header().Set("Content-Type", "image/png")
+		w.Header().Set("Cache-Control", "no-store")
+		w.Write(c.PNG())
+	}))
+	mux.HandleFunc("POST /api/pair", func(w http.ResponseWriter, r *http.Request) {
+		var body struct{ Code string }
+		if err := json.NewDecoder(io.LimitReader(r.Body, 1024)).Decode(&body); err != nil || !a.pair.redeem(body.Code, time.Now()) {
+			http.Error(w, "invalid or expired code", http.StatusForbidden)
+			return
+		}
+		token, err := newSession(db, r.UserAgent())
+		if err != nil {
+			reply(w, nil, err)
+			return
+		}
+		// Secure would be right but we serve plain HTTP in the LAN (see docs/security.md); SameSite=Strict + Origin check cover CSRF.
+		http.SetCookie(w, &http.Cookie{Name: cookieName, Value: token, Path: "/", HttpOnly: true,
+			SameSite: http.SameSiteStrictMode, MaxAge: 400 * 24 * 3600})
+		hub.publish("paired")
+		reply(w, map[string]bool{"ok": true}, nil)
+	})
+	mux.HandleFunc("GET /api/me", func(w http.ResponseWriter, r *http.Request) {
+		reply(w, map[string]bool{"paired": a.paired(r)}, nil)
+	})
+	return mux
+}
+
+// pairURL uses the LAN IP: Android often cannot resolve .local names.
+func (a *app) pairURL(r *http.Request, code string) string {
+	_, port, err := net.SplitHostPort(r.Host)
+	if err != nil {
+		port = "8080"
+	}
+	return "http://" + net.JoinHostPort(lanIP(), port) + "/pair/?code=" + code
 }
 
 func fatal(what string, err error) {
@@ -182,6 +275,12 @@ type cached struct {
 	load func() (any, error)
 	val  any
 	at   time.Time
+}
+
+func (c *cached) reset() {
+	c.mu.Lock()
+	c.val = nil
+	c.mu.Unlock()
 }
 
 func (c *cached) serve(w http.ResponseWriter, r *http.Request) {

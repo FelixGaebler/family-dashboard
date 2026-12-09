@@ -13,6 +13,17 @@ export async function get<T>(path: string): Promise<T | null> {
   }
 }
 
-export async function post(path: string, body: unknown = {}) {
-  await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+export type Theme = { mode: "light" | "dark" | "schedule"; darkFrom: string; darkTo: string };
+export type Settings = { calendarUrls: string[]; theme: Theme };
+
+async function send(method: string, path: string, body: unknown) {
+  try {
+    const res = await fetch(path, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    return res;
+  } catch {
+    return null;
+  }
 }
+
+export const post = (path: string, body: unknown = {}) => send("POST", path, body);
+export const put = (path: string, body: unknown) => send("PUT", path, body);

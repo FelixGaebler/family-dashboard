@@ -24,7 +24,10 @@ func openDB(path string) (*sql.DB, error) {
 	db.SetMaxOpenConns(1) // SQLite has a single writer; avoids SQLITE_BUSY
 	_, err = db.Exec(`CREATE TABLE IF NOT EXISTS items (
 		id TEXT PRIMARY KEY, list TEXT NOT NULL, text TEXT NOT NULL,
-		done INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL DEFAULT (unixepoch()))`)
+		done INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL DEFAULT (unixepoch()));
+	CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+	CREATE TABLE IF NOT EXISTS sessions (hash TEXT PRIMARY KEY, user_agent TEXT NOT NULL DEFAULT '',
+		created INTEGER NOT NULL DEFAULT (unixepoch()))`)
 	return db, err
 }
 
@@ -60,5 +63,10 @@ func toggleItem(db *sql.DB, list, id string) error {
 
 func clearDone(db *sql.DB, list string) error {
 	_, err := db.Exec(`DELETE FROM items WHERE list = ? AND done = 1`, list)
+	return err
+}
+
+func deleteItem(db *sql.DB, list, id string) error {
+	_, err := db.Exec(`DELETE FROM items WHERE list = ? AND id = ?`, list, id)
 	return err
 }

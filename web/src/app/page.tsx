@@ -6,6 +6,7 @@ import { get, type CalendarEvent, type Lists } from "@/lib/api";
 import { weatherLabel, type Weather } from "@/lib/weather";
 import { Clock } from "./clock";
 import { ListCard } from "./list-card";
+import { PairingCard } from "./pairing-card";
 
 const tz = "Europe/Berlin";
 const dayFmt = new Intl.DateTimeFormat("de-DE", { weekday: "long", day: "numeric", month: "numeric", timeZone: tz });
@@ -25,6 +26,7 @@ export default function Dashboard() {
   const [weather, setWeather] = useState<Weather | null>(null);
   const [events, setEvents] = useState<CalendarEvent[] | null>(null);
   const [lists, setLists] = useState<Lists>({ shopping: [], todos: [] });
+  const [pairedTick, setPairedTick] = useState(0);
 
   useEffect(() => {
     // Keep the last good data on failure (offline: show what we had).
@@ -33,15 +35,28 @@ export default function Dashboard() {
       get<Weather>("/api/weather").then((w) => w && setWeather(w));
       get<CalendarEvent[]>("/api/calendar").then((e) => e && setEvents(e));
     };
+    // Theme schedule is evaluated by the server; recheck every minute and on settings changes.
+    const loadTheme = () =>
+      get<{ dark: boolean }>("/api/settings").then((s) => s && document.documentElement.classList.toggle("dark", s.dark));
     loadLists();
     loadRemote();
+    loadTheme();
     const timer = setInterval(loadRemote, 300_000);
+    const themeTimer = setInterval(loadTheme, 60_000);
     // EventSource reconnects by itself; refetch lists on reconnect too, we may have missed events.
     const stream = new EventSource("/api/stream");
     stream.onopen = loadLists;
-    stream.onmessage = (e) => e.data === "lists" && loadLists();
+    stream.onmessage = (e) => {
+      if (e.data === "lists") loadLists();
+      if (e.data === "settings") {
+        loadTheme();
+        loadRemote(); // calendar URLs may have changed
+      }
+      if (e.data === "paired") setPairedTick((n) => n + 1);
+    };
     return () => {
       clearInterval(timer);
+      clearInterval(themeTimer);
       stream.close();
     };
   }, []);
@@ -80,6 +95,7 @@ export default function Dashboard() {
             )}
           </CardContent>
         </Card>
+        <PairingCard pairedTick={pairedTick} />
       </section>
 
       <Card className="min-h-0">
