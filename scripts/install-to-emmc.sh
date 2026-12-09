@@ -8,7 +8,10 @@ T=/dev/mmcblk0
 case "$(findmnt -n -o SOURCE /)" in /dev/mmcblk0*) echo "refusing: running from eMMC"; exit 1;; esac
 grep -q "^$T" /proc/mounts && { echo "refusing: $T is mounted"; exit 1; }
 [ "$(cat /sys/block/mmcblk0/removable)" = 0 ] || { echo "refusing: $T is removable (SD card?)"; exit 1; }
-command -v sfdisk >/dev/null && command -v mkfs.vfat >/dev/null || DEBIAN_FRONTEND=noninteractive apt-get install -y -qq fdisk dosfstools >/dev/null
+for t in sfdisk:fdisk mkfs.vfat:dosfstools mkfs.ext4:e2fsprogs wipefs:util-linux; do
+  command -v ${t%%:*} >/dev/null || DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ${t#*:} >/dev/null
+  command -v ${t%%:*} >/dev/null || { echo "missing tool ${t%%:*}"; exit 1; }
+done
 
 ESP=$(cat /proc/sys/kernel/random/uuid); ROOT=$(cat /proc/sys/kernel/random/uuid)
 wipefs -q -a ${T}p* 2>/dev/null || true; wipefs -q -a $T

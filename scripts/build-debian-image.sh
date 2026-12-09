@@ -22,7 +22,7 @@ if [ ! -f build/rootfs.tar ]; then
 network-manager,wpasupplicant,wireless-regdb,iw,openssh-server,avahi-daemon,libnss-mdns,
 ca-certificates,sudo,curl,iproute2,iputils-ping,procps,less,nano,unattended-upgrades,
 alsa-utils,evtest,usbutils,stress-ng,cage,chromium,fonts-dejavu-core,
-firmware-libertas,firmware-misc-nonfree,cpio,fdisk,dosfstools"
+firmware-libertas,firmware-misc-nonfree,cpio,fdisk,dosfstools,e2fsprogs"
   mmdebstrap --arch=armhf --variant=minbase --include="$(echo $PKGS | tr -d " \n")" \
     --components=main,non-free-firmware --skip=cleanup/apt/lists \
     trixie /tmp/rootfs.tar \
