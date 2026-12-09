@@ -2,52 +2,51 @@
 
 import { useRef } from "react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { post, type Item, type ListName } from "@/lib/api";
 
-// Phone variant: add, tick, delete. The server pushes "lists" over SSE, the page refetches.
+// One list as a full phone page: add on top, tick or delete below.
 export function AdminList({ list, title, items }: { list: ListName; title: string; items: Item[] }) {
   const form = useRef<HTMLFormElement>(null);
+  const open = items.filter((i) => !i.done).length;
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle className="text-xl">{title}</CardTitle>
-        {items.some((i) => i.done) && (
-          <Button variant="ghost" onClick={() => post(`/api/lists/${list}/clear-done`)}>
-            Erledigte entfernen
-          </Button>
-        )}
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3">
-        <form
-          ref={form}
-          action={async (fd) => {
-            await post(`/api/lists/${list}`, { text: fd.get("text") });
-            form.current?.reset();
-          }}
-          className="flex gap-2"
-        >
-          <Input name="text" placeholder="Hinzufügen …" autoComplete="off" maxLength={200} className="h-12 text-lg" aria-label={`${title}: neuer Eintrag`} />
-          <Button type="submit" className="h-12 px-5 text-lg" aria-label="Hinzufügen">+</Button>
-        </form>
-        <ul className="flex flex-col">
-          {items.map((item) => (
-            <li key={item.id} className="flex items-center gap-2">
-              <Label className="flex flex-1 cursor-pointer items-center gap-3 py-2 text-lg font-normal">
-                <Checkbox className="size-6" checked={item.done} onCheckedChange={() => post(`/api/lists/${list}/${item.id}/toggle`)} />
-                <span className={item.done ? "text-muted-foreground line-through" : ""}>{item.text}</span>
-              </Label>
-              <Button variant="ghost" className="h-11 w-11 text-xl" aria-label={`${item.text} löschen`} onClick={() => post(`/api/lists/${list}/${item.id}/delete`)}>
-                ×
-              </Button>
-            </li>
-          ))}
-          {items.length === 0 && <li className="text-muted-foreground">Leer</li>}
-        </ul>
-      </CardContent>
-    </Card>
+    <>
+      <div className="flex items-baseline justify-between">
+        <h1 className="font-heading text-3xl">{title}</h1>
+        <span className="text-muted-foreground">{open === 0 ? "alles erledigt" : `${open} offen`}</span>
+      </div>
+      <form
+        ref={form}
+        action={async (fd) => {
+          await post(`/api/lists/${list}`, { text: fd.get("text") });
+          form.current?.reset();
+        }}
+        className="flex gap-2"
+      >
+        <Input name="text" placeholder="Hinzufügen …" autoComplete="off" maxLength={200} className="h-14 text-lg" aria-label={`${title}: neuer Eintrag`} />
+        <Button type="submit" className="h-14 px-6 text-2xl" aria-label="Hinzufügen">+</Button>
+      </form>
+      <ul className="flex flex-col divide-y divide-border">
+        {items.map((item) => (
+          <li key={item.id} className="flex items-center gap-2">
+            <Label className="flex flex-1 cursor-pointer items-center gap-4 py-3 text-lg font-normal">
+              <Checkbox className="size-7" checked={item.done} onCheckedChange={() => post(`/api/lists/${list}/${item.id}/toggle`)} />
+              <span className={item.done ? "text-muted-foreground line-through" : ""}>{item.text}</span>
+            </Label>
+            <Button variant="ghost" className="size-12 text-2xl text-muted-foreground" aria-label={`${item.text} löschen`} onClick={() => post(`/api/lists/${list}/${item.id}/delete`)}>
+              ×
+            </Button>
+          </li>
+        ))}
+        {items.length === 0 && <li className="py-3 text-muted-foreground">Noch nichts eingetragen.</li>}
+      </ul>
+      {items.some((i) => i.done) && (
+        <Button variant="outline" className="h-12 self-start text-base" onClick={() => post(`/api/lists/${list}/clear-done`)}>
+          Erledigte entfernen
+        </Button>
+      )}
+    </>
   );
 }
