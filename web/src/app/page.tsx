@@ -72,7 +72,11 @@ export default function Dashboard() {
   }, []);
 
   return (
-    <main className="grid h-dvh grid-rows-[auto_1fr_auto] gap-6 px-12 pt-8 pb-10">
+    // Kiosk: no double-tap zoom, no text selection, no long-press context menu.
+    <main
+      className="grid h-dvh touch-manipulation select-none grid-rows-[auto_1fr_auto] gap-6 px-12 pt-8 pb-10"
+      onContextMenu={(e) => e.preventDefault()}
+    >
       <header className="flex items-end justify-between gap-8">
         <Clock />
         {weather && (
