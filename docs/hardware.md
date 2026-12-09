@@ -19,7 +19,11 @@ Keine 3D-GPU-Beschleunigung → Software-Rendering; 1080p kostet ~2× so viel wi
 
 ## Gerätezustand (2026-12-09)
 - Windows RT 8.1 per interner Recovery zurückgesetzt (Originaleinstellungen), lokales Konto, ohne WLAN.
-- Jailbreak-Menü: Golden Keys aus, Yahallo aus, Test Mode aus, BitLocker unbekannt, Windows Update an (→ wird abgeschaltet).
+- Interne Recovery hob die Golden-Keys-Sperre nicht auf (GK blieb „Disabled“, ohne Fehler).
+- 2026-12-09: Windows RT 8.1 per **Surface2_BMR_20.2.19.0** neu installiert („Laufwerk vollständig bereinigen“, TPM geleert),
+  lokales Konto, kein WLAN, Windows Update im Menü abgeschaltet.
+- **Golden Keys installiert → Enabled. Yahallo installiert → Enabled. Secure Boot damit aus.**
+  Danach zeigt das Menü Golden Keys als „Unknown“ (erwartbar, Policy bei abgeschaltetem Secure Boot nicht lesbar).
 
 ## Abnahmetest
 Noch nicht durchgeführt.

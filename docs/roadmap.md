@@ -3,8 +3,8 @@
 1. Phase 1 – Hardware & OS ← **aktuell**
    - [x] Recherche, Entscheidung Boot/OS (ADR 0001, 0002)
    - [x] Jailbreak-USB-Image
-   - [ ] Gerätezustand erfassen (Windows-Version, UEFI, Updates, BitLocker)
-   - [ ] Secure Boot deaktivieren
+   - [x] Gerätezustand erfassen (Surface 2, UEFI v4.22.500)
+   - [x] Secure Boot deaktivieren (Golden Keys + Yahallo, 2026-12-09)
    - [ ] Debian-13-Image bauen, vom USB booten
    - [ ] Abnahmetest
    - [ ] Appliance-Modus + Provisioning-Skript
