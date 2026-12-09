@@ -1,0 +1,16 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>DayDock Hardwaretest</title>
+<style>html,body{margin:0;height:100%;background:#111;color:#eee;font:20px system-ui,sans-serif;overflow:hidden}
+#i{position:fixed;top:12px;left:16px;white-space:pre;pointer-events:none;z-index:1}canvas{display:block}</style>
+<div id="i"></div><canvas id="c"></canvas>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d'),info=document.getElementById('i');
+const fit=()=>{c.width=innerWidth;c.height=innerHeight};fit();addEventListener('resize',fit);
+let taps=0,frames=0,fps=0,last=performance.now(),angle=0;
+c.addEventListener('pointerdown',e=>{taps++;x.fillStyle='hsl('+(taps*47%360)+',80%,60%)';x.beginPath();x.arc(e.clientX,e.clientY,30,0,7);x.fill()});
+function loop(t){frames++;if(t-last>=1000){fps=frames;frames=0;last=t;
+  info.textContent='Berührungen: '+taps+'\nFPS: '+fps+'\nViewport: '+innerWidth+'×'+innerHeight+' @'+devicePixelRatio+'x\nLadezeit: '+Math.round(performance.timing.loadEventEnd-performance.timing.navigationStart)+' ms\n'+navigator.userAgent.replace(/.*(Chrom\S+).*/,'$1');}
+  x.clearRect(innerWidth-140,innerHeight-140,140,140);angle+=0.05;x.fillStyle='#4af';
+  x.fillRect(innerWidth-70+Math.cos(angle)*50-10,innerHeight-70+Math.sin(angle)*50-10,20,20);requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+</script>

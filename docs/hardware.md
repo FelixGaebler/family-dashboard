@@ -25,5 +25,25 @@ Keine 3D-GPU-Beschleunigung → Software-Rendering; 1080p kostet ~2× so viel wi
 - **Golden Keys installiert → Enabled. Yahallo installiert → Enabled. Secure Boot damit aus.**
   Danach zeigt das Menü Golden Keys als „Unknown“ (erwartbar, Policy bei abgeschaltetem Secure Boot nicht lesbar).
 
-## Abnahmetest
-Noch nicht durchgeführt.
+## Abnahmetest (2026-12-09, Linux vom USB-Stick, Kernel 7.0.1, Debian 13)
+| Prüfpunkt | Ergebnis |
+|---|---|
+| Bootvorgang | ✅ Boot-Shim wählt DTB „Surface 2 (BDID 0B)“; 5 s Kernel + ~70 s Userspace beim Erststart (inkl. repart/growfs). Start nur mit **Lautstärke leiser** gedrückt, sonst Windows. |
+| Displayauflösung | ✅ DSI-1 1920×1080, Backlight 0–254 regelbar |
+| Touchscreen | ✅ HID-over-I2C (03EB:843C), Positionen in allen Ecken korrekt, im Browser exakt. Multitouch nicht verifiziert. |
+| WLAN / DNS / Internet / HTTPS | ✅ 88W8897 (`mlan0`) verbindet automatisch, ~1,8 MB/s Download, HTTPS ok |
+| mDNS / SSH | ✅ `daydock.local`, Key-Login |
+| Zeit | ✅ NTP synchron, Europe/Berlin |
+| USB | ✅ USB 2.0 + 3.0 Root-Hubs, Root-FS vom Stick (18 MB/s lesen, Stick-limitiert) |
+| microSD | ⚪ nicht getestet (keine Karte) |
+| Interner Speicher | ✅ eMMC 58 GB sichtbar (Windows unangetastet), 45,6 MB/s lesen |
+| Lautsprecher | ✅ nach Mixer-Setup (`Int Spk`, `SPKOUTL/R Mixer DACL/R`), gespeichert in `/var/lib/alsa/asound.state` |
+| Akkustatus | ❌ keine Fuel-Gauge im Devicetree → kein Akkustand |
+| Ladefunktion | ⚠️ `tps65090-ac` meldet `online` unzuverlässig (1, später 0 bei angeschlossenem Netzteil); IRQ 80 (tps65090) wird vom Kernel abgeschaltet |
+| CPU | ✅ 4× A15, cpufreq 306–1912 MHz (ondemand); **kein cpuidle** (EFI-Boot) |
+| Temperatur | ⚠️ NCT1008 lesbar, aber **keine Thermal-Zone → keine Kernel-Drosselung**. Volllast 4 Kerne: 1,91 GHz → **Notabschaltung**; 1,53 GHz → 78 °C nach 30 s steigend; 1,224 GHz → Plateau 71–72 °C nach 3 min. → Cap 1,224 GHz + `daydock-thermal` (Abregelung 76/82 °C, funktional getestet) |
+| Arbeitsspeicher | ✅ 1,9 GB; Leerlauf 136 MB belegt; mit Chromium-Kiosk 419 MB |
+| Browser | ✅ Chromium 156 (Debian) unter cage (wlroots **pixman**-Renderer nötig, sonst hängt cage). Testseite: 24 FPS Vollbild-Animation, CPU 48 % (4 Kerne), 54 °C; Kaltstart-Ladezeit ~11 s. `--force-device-scale-factor` bricht unter Wayland (nur Ausschnitt sichtbar), `--disable-gpu` crasht (SIGABRT) → beides nicht verwenden. |
+| ARMv7-Binaries | ✅ armhf ELF, NEON/VFPv4/IDIV |
+| Neustart | ⏳ offen |
+
