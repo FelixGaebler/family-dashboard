@@ -16,7 +16,7 @@ cat > "${TMPDIR:-/tmp}/test-updater-remote.sh" <<'EOF'
 set -u
 T=/tmp/updtest; rm -rf $T; mkdir -p $T/r10 $T/r11
 U="bash /tmp/daydock-update"
-cp -a /usr/local/bin/daydock $T/orig-bin; rm -rf /var/lib/daydock-update
+cp -a /usr/local/bin/daydock $T/orig-bin; rm -rf /tmp/updstate; [ -d /var/lib/daydock-update ] && cp -a /var/lib/daydock-update /tmp/updstate; rm -rf /var/lib/daydock-update   # real state is restored at the end
 openssl genpkey -algorithm ed25519 -out $T/key.pem 2>/dev/null; openssl pkey -in $T/key.pem -pubout -out $T/pub.pem
 rel(){ # dir version binary  (+ overlay with etc/marker = version; 1.1 also adds etc/new11)
   cp "$3" $1/daydock; s=$(sha256sum $1/daydock | cut -d' ' -f1)
@@ -41,7 +41,7 @@ out=$($U 2>&1); check "4 blacklisted ignored" 'echo "$out" | grep -q blacklisted
 conf $T/r10; out=$($U 2>&1); check "5 same version up to date" 'echo "$out" | grep -q "up to date"'
 
 # restore pre-test state
-rm -f /usr/local/bin/daydock; cp -a $T/orig-bin /usr/local/bin/daydock; rm -rf /var/lib/daydock-update $T /tmp/test-daydock-1.0 /tmp/daydock-update
+rm -f /usr/local/bin/daydock; cp -a $T/orig-bin /usr/local/bin/daydock; rm -rf /var/lib/daydock-update $T /tmp/test-daydock-1.0 /tmp/daydock-update; [ -d /tmp/updstate ] && mv /tmp/updstate /var/lib/daydock-update
 systemctl restart daydock-app; sleep 2; curl -fs -H "Host: localhost" localhost:8080/healthz >/dev/null && echo "restored app ok"
 echo "RESULT pass=$pass fail=$fail"; [ $fail = 0 ]
 EOF

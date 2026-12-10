@@ -27,7 +27,7 @@ und App (`web/`, `server/`). Bitte vor dem Loslegen lesen.
 | Was | Wo |
 |---|---|
 | Binary | `/usr/local/bin/daydock` (aus `dist/daydock-linux-armv7`, `GOARM=7`, CGO aus) |
-| Dienst | `daydock-app.service` (DynamicUser, `Restart=always`, Gruppe `video`), siehe `rootfs-overlay/` |
+| Dienst | `daydock-app.service` (Systembenutzer `daydockd`, `Restart=always`, Gruppe `video`), siehe `rootfs-overlay/` |
 | Daten | `/var/lib/daydock` (`DATA_DIR`), überlebt Updates |
 | Konfiguration | `/etc/daydock/daydock.env` (`ADDR` Standard `:8080`, `WEATHER_LAT`, `WEATHER_LON`, `CALENDAR_URLS`) |
 | Kiosk | `daydock-kiosk.service` öffnet die URL aus `/etc/daydock/kiosk-url` (nach Deploy: `http://localhost:8080`), startet bei Absturz neu |

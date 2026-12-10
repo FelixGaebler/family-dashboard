@@ -16,7 +16,7 @@ starten (`reboot` = aus, siehe hardware.md) → Updates dürfen keinen OS-Neusta
 | Debian-Pakete | `unattended-upgrades` (Debian-Security), vorinstalliert und aktiv. |
 | Kernel / Boot-Shim | **bewusst manuell** (Community-Builds, keine Pakete): ein kaputter Kernel wäre aus der Ferne nicht reparierbar, und das Surface kann sich nicht selbst neu starten. |
 | OS-Konfiguration (`rootfs-overlay/`) | seit v1.1 als `overlay.tgz` im Release (sha256 im signierten Manifest). Updater sichert jede überschriebene Datei, entpackt nach `/`, führt `/usr/local/lib/daydock/post-update.sh` aus (idempotent: Pakete wie `polkitd`/`grim`, Units aktivieren, udev, alsa) und stellt bei rotem Healthcheck Backup + alte App wieder her. Der Updater aktualisiert sich damit selbst. |
-| „Jetzt aktualisieren“ (Handy) | App schreibt `/var/lib/private/daydock/update-request` → `daydock-update-request.path` startet den Updater (root). Ergebnis in `/var/lib/daydock-update/status.json`, Anzeige in Einstellungen → Software. |
+| „Jetzt aktualisieren“ (Handy) | App schreibt `/var/lib/daydock/update-request` → `daydock-update-request.path` startet den Updater (root). Ergebnis in `/var/lib/daydock-update/status.json`, Anzeige in Einstellungen → Software. |
 
 Schlüssel: privat nur als GitHub-Secret `DAYDOCK_SIGNING_KEY` (+ lokale Kopie `build/daydock-signing.pem`, gitignored,
 **zusätzlich sicher aufbewahren**). Öffentlich: `rootfs-overlay/etc/daydock/update.pub`. Schlüsselverlust = neues Paar,

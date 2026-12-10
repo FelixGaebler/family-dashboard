@@ -17,6 +17,13 @@
   Reset über die interne Recovery-Partition die „Jailbreak Killing“-Updates NICHT → bestätigt: Golden Keys blieb danach
   „Disabled“, ohne Fehlermeldung.
 
+- **App als systemd-`DynamicUser`** (bis 2026-12-10): dbus-daemon trennt den Prozess sofort („Could not create NMClient
+  object: The connection is closed“) → kein NetworkManager. Auch `libnss-systemd` half dem laufenden dbus nicht. Lösung: fester
+  Systembenutzer `daydockd` (post-update.sh legt ihn an, übernimmt `/var/lib/daydock`).
+- **polkit und Gruppen**: `subject.isInGroup()` prüft `/etc/group`, nicht `SupplementaryGroups=` der Unit → `daydockd` muss
+  echtes Mitglied von `netdev` sein (sonst nur WLAN-Liste aus dem Cache, kein Neu-Scan/Verbinden).
+- **Lange Wochentage** („Donnerstag, 10. Dezember“) schoben die Kopfzeile über den Rand → Wochentag und Datum zweizeilig.
+
 ## Bekannte Stolpersteine
 - **„FAT32 isn't FAT32“**: Surface-UEFI bootet nur MBR-Partitionstyp `0x0C` (W95 FAT32 LBA). Unsere Skripte setzen das explizit.
 - **Jailbreak Killing Updates** (Windows-Updates nach Okt. 2016) blockieren Golden Keys → BMR-Neuinstallation.

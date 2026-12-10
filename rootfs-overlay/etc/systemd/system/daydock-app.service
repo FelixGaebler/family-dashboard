@@ -4,7 +4,9 @@ After=network-online.target
 Wants=network-online.target
 ConditionPathExists=/usr/local/bin/daydock
 [Service]
-DynamicUser=yes
+# static system user (created by post-update.sh): with DynamicUser, dbus-daemon drops the app and NetworkManager is unreachable
+User=daydockd
+Group=daydockd
 SupplementaryGroups=video netdev
 StateDirectory=daydock
 Environment=ADDR=:8080 DATA_DIR=/var/lib/daydock

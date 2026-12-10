@@ -11,7 +11,7 @@ import (
 )
 
 // Wi-Fi setup on the display (kiosk only): scan, status, connect via NetworkManager's nmcli.
-// The app is not root: polkit grants the netdev group Wi-Fi control (rootfs-overlay/etc/polkit-1/rules.d/50-daydock-wifi.rules).
+// The app (user daydockd) is not root: polkit grants the netdev group Wi-Fi control (rootfs-overlay/etc/polkit-1/rules.d/50-daydock-wifi.rules).
 
 type Network struct {
 	SSID    string `json:"ssid"`

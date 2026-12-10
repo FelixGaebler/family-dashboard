@@ -104,7 +104,7 @@ export default function Dashboard() {
       <header className="flex items-end justify-between gap-6">
         <Clock />
         {weather && (
-          <div className="flex items-end gap-6">
+          <div className="flex shrink-0 items-end gap-6">
             <div className="flex items-center gap-4">
               <WeatherIcon code={weather.current.weather_code} className="size-20" />
               <div>

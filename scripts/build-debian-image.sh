@@ -22,7 +22,7 @@ if [ ! -f build/rootfs.tar ]; then
 network-manager,wpasupplicant,wireless-regdb,iw,openssh-server,avahi-daemon,libnss-mdns,
 ca-certificates,sudo,curl,iproute2,iputils-ping,procps,less,nano,unattended-upgrades,
 alsa-utils,evtest,usbutils,stress-ng,cage,chromium,fonts-dejavu-core,
-firmware-libertas,firmware-misc-nonfree,cpio,fdisk,dosfstools,e2fsprogs,polkitd"
+firmware-libertas,firmware-misc-nonfree,cpio,fdisk,dosfstools,e2fsprogs,polkitd,grim"
   mmdebstrap --arch=armhf --variant=minbase --include="$(echo $PKGS | tr -d " \n")" \
     --components=main,non-free-firmware --skip=cleanup/apt/lists \
     trixie /tmp/rootfs.tar \
@@ -71,6 +71,7 @@ PW=$(openssl rand -base64 15)
 chroot $R useradd -m -s /bin/bash -G sudo,video,input,audio,render,netdev daydock
 echo "daydock:$PW" | chroot $R chpasswd
 chroot $R passwd -l root >/dev/null
+chroot $R useradd --system --no-create-home --home-dir /var/lib/daydock --shell /usr/sbin/nologin -G netdev,video daydockd   # app service user (polkit checks /etc/group)
 install -d -m700 $R/home/daydock/.ssh
 install -m600 build/authorized_keys $R/home/daydock/.ssh/authorized_keys
 chroot $R chown -R daydock:daydock /home/daydock/.ssh

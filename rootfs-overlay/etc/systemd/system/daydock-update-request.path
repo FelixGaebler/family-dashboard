@@ -1,8 +1,8 @@
 [Unit]
 Description=Start the DayDock update when the phone asks for it ("Jetzt aktualisieren")
 [Path]
-# written by the app (DynamicUser, StateDirectory=daydock) via POST /api/admin/update
-PathExists=/var/lib/private/daydock/update-request
+# written by the app (user daydockd, StateDirectory=daydock) via POST /api/admin/update
+PathExists=/var/lib/daydock/update-request
 Unit=daydock-update.service
 [Install]
 WantedBy=multi-user.target

@@ -14,7 +14,7 @@ STATE=/var/lib/daydock-update; BIN=/usr/local/bin/daydock
 PUB=${UPDATE_PUBKEY:-/etc/daydock/update.pub}
 : "${UPDATE_URL:?UPDATE_URL missing in $CONF}"   # e.g. https://github.com/OWNER/REPO/releases/latest/download
 mkdir -p "$STATE/releases"; touch "$STATE/blacklist"
-rm -f /var/lib/private/daydock/update-request    # consume the phone's request (else the .path unit retriggers)
+rm -f /var/lib/daydock/update-request    # consume the phone's request (else the .path unit retriggers)
 tmp=$(mktemp -d)
 RESULT="Fehler beim Prüfen"; V=""
 finish(){ printf '{"checked":"%s","result":"%s","version":"%s"}\n' "$(date -Iseconds)" "$RESULT" "$V" > "$STATE/status.json"; rm -rf "$tmp"; }

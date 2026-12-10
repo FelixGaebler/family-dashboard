@@ -1,4 +1,4 @@
-// DayDock app (DynamicUser, supplementary group netdev) may scan and join Wi-Fi networks via NetworkManager.
+// DayDock app (user daydockd, supplementary group netdev) may scan and join Wi-Fi networks via NetworkManager.
 // Nothing else: no other polkit actions, no root. The API that uses this is reachable from the device's own browser only.
 polkit.addRule(function (action, subject) {
   var allowed = [
